@@ -8,16 +8,17 @@ export function renderBar() {
 		reg = ctx.S.regularity;
 	const initials = (ctx.S.team || 'BB').split(/\s+/).map((w) => w[0]).join('').slice(0, 2)
 		.toUpperCase();
-	let bonusText = 'Bonus earned';
+	const byeText = (n) => `${n} bye${n === 1 ? '' : 's'}`;
+	let bonusText = 'Byes earned';
 	if (reg.rest) bonusText = 'Rest day';
-	else if (reg.idle) bonusText = 'No bonus today';
-	else if (reg.nextBonus) bonusText = `+${reg.nextBonus} run${reg.nextBonus === 1 ? '' : 's'} today`;
+	else if (reg.idle) bonusText = 'No byes today';
+	else if (reg.nextBonus) bonusText = `+${byeText(reg.nextBonus)} today`;
+	const streakText = ctx.S.streak ? `${ctx.S.streak}-day streak` : 'No streak';
 	bar.innerHTML = `
     <div class="team"><span class="crest">${esc(initials)}</span><div><b>${esc(ctx.S.team)}</b><small>Captain ${esc(ctx.S.player)}</small></div></div>
-    <div class="stat"><small>Total runs</small><b class="led">${t.runs}</b></div>
-    <div class="stat"><small>Runs to spend</small><b class="led">${t.wallet}</b></div>
-    <div class="stat"><small>Partnership</small><b class="led">${ctx.S.streak} ${ctx.S.streak === 1 ? 'day' : 'days'}</b>
-      <small>${bonusText} · ${reg.wicketsLeft} wkts left</small></div>
+    <div class="stat"><small>Score</small><b class="led">${t.runs - t.bonus}/${reg.wickets}</b>
+      <small>${streakText} · ${bonusText}</small></div>
+    <div class="stat"><small>Byes</small><b class="led">${t.bonus}</b></div>
     <button class="iconbtn" id="snd" type="button" aria-pressed="${sound.on}">${sound.on ? 'Sound on' : 'Sound off'}</button>
     <button class="iconbtn" id="logout" type="button">Log out</button>`;
 	bar.querySelector('#snd').onclick = () => { sound.on = !sound.on; renderBar(); logEvent('sound_toggle', sound.on ? 'on' : 'off'); };
@@ -42,7 +43,7 @@ function taskHtml(x) {
 	return `<button class="task ${cls}" type="button" data-kind="${x.kind}" data-slot="${x.slot}" data-week="${wk}" data-status="${x.status}" data-why="${esc(text)}" ${playable ? '' : "aria-disabled='true'"} style="--c:${TASK_COLORS[x.kind]}">
     ${x.status === 'done' ? `<span class="tick" aria-label="done">✓</span>` : ''}
     <b>${esc(x.label)} <small>${x.base === 'nets' || x.base === 'puzzle' ? dayName(x.day) : `Week ${wk}`}</small></b><small>${esc(x.hint)}</small>
-    ${x.score !== null && x.total ? `<small>Score: ${x.score}/${x.total}</small>` : ''}
+    ${x.runs !== null && x.runs !== undefined ? `<small>Score: ${x.runs}/${x.wickets}</small>` : ''}
     <span class="when">${esc(text)}</span>
   </button>`;
 }
@@ -129,6 +130,7 @@ export async function home() {
     <section class="panel">
       <h2>Reward shop</h2>
       <p class="sub">Spend runs on treats. Dad approves them.</p>
+      <div class="shop-bal"><span><small>Runs to spend</small> <b>${ctx.S.totals.wallet}</b></span> <span><small>Spent so far</small> <b>${ctx.S.totals.spent}</b></span></div>
       <div class="shop">${ctx.S.rewards.filter((r) => r.status !== 'approved').map((r) => {
 		const can = ctx.S.totals.wallet >= r.cost;
 		return `<div class="reward"><div><b>${esc(r.title)}</b><small>${r.cost} runs</small>
