@@ -34,7 +34,7 @@ function rowHtml(w) {
 	return `<div class="sheet ${done ? 'done' : ''}">
     <div><b>${esc(w.title)}</b>
       <small>${dayText(w.set_date)} · Week ${w.week} · ${w.questions} questions</small>
-      ${done ? `<small>Handed in · score ${w.score}/${w.total}</small>` : ''}</div>
+      ${done ? `<small>Handed in · score ${w.runs}/${w.wickets}</small>` : ''}</div>
     <div class="acts">
       ${w.has_pdf ? `<a class="brick ghost" href="/api/worksheets/${w.id}/pdf" target="_blank" rel="noopener">PDF</a>` : ''}
       ${!done && w.week ? `<button class="brick green" type="button" data-play="${w.week}">${w.mode === 'paper' ? 'Fill answer grid' : 'Play on screen'}</button>` : ''}

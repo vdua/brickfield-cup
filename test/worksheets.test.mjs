@@ -56,6 +56,15 @@ assert.equal((await call('kid', 'POST', `/api/worksheets/${up.id}/submit`, { ses
 assert.equal((await call('kid', 'POST', `/api/worksheets/${up.id}/submit`, { minutes: 5, answers: {} })).status, 409);
 assert.equal((await call('kid', 'POST', '/api/session/start', { week: 3, slot: 'match' })).status, 409, 'the Match slot is closed once handed in');
 
+// the Match tile shows runs/wickets (difficulty-weighted runs, wrong plus skipped as wickets), not correct/total
+const doneState = (await call('kid', 'GET', '/api/state')).data;
+const tile = doneState.missions.find((x) => x.week === 3 && x.slot === 'match');
+assert.equal(tile.status, 'done'); assert.equal(tile.runs, done.data.runs); assert.equal(tile.wickets, 1);
+assert.ok(tile.runs > tile.score, 'runs are weighted by difficulty, not one per correct answer');
+assert.equal(doneState.regularity.wickets, 1, 'the header shows wickets fallen in this partnership');
+const listedDone = (await call('kid', 'GET', '/api/worksheets')).data.find((x) => x.id === up.id);
+assert.deepEqual([listedDone.runs, listedDone.wickets], [tile.runs, 1]);
+
 // a session from another worksheet cannot be handed in here
 const other = (await call('parent', 'POST', '/api/parent/worksheets', { title: 'W4', set_date: today, week: 4, questions })).data;
 await call('parent', 'POST', '/api/parent/plan/4/publish', { days: { match: today } });

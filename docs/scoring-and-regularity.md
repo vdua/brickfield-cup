@@ -3,6 +3,12 @@
 ## Runs per answer
 A correct answer earns runs by difficulty: easy 2, medium 4, hard 6 (`RUNS_FOR` in `lib/content.js`). A worksheet can carry its own difficulty-to-runs table (`worksheets.runs_table`, e.g. `{"1":1,"3":3}`), which replaces these numbers for that worksheet's hand-in and its week potential; a missing key falls back to the global value. See [worksheets.md](worksheets.md). A wrong or skipped answer earns 0 and is a **wicket**. A session's runs are the sum of its answers. Total runs grow the stadium; total minus pending/approved reward costs is the wallet. Badges give recognition, not runs. A worksheet is handed in once and its runs are paid at hand-in, never per answer.
 
+## What the kid sees
+- **Header:** `Score runs/wickets` and `Byes`. Score is total runs minus the regularity bonus (`totals.runs - totals.bonus`), wickets are the ones fallen in the current partnership (`regularity.wickets`, 0 to 9, back to 0 when the 10th resets the streak). Byes are the regularity bonus (`totals.bonus`). Replay and late sessions pay 0 runs and add no wickets, so they are not in either number. The streak and today's bye sit as a sub line under Score.
+- **Stadium** progress still uses total runs (score plus byes).
+- **Reward shop** shows Runs to spend (`totals.wallet`) and Spent so far (`totals.spent`, pending plus approved).
+- **Slot tiles** (`plan`/`missions` from `/api/state`, and the Worksheets list) show `runs/wickets` of the finished session (`runs`, `wickets`), e.g. `20/25` on a 50-question Match: runs follow the worksheet's runs table, wickets are wrong plus skipped and are not capped at 10.
+
 ## Regularity bonus (`lib/api/streak.js`)
 - A **working day** is a day that is not a rest day, not a holiday, and has a playable mission scheduled on it (a published slot whose questions or worksheet exist). Days with nothing published, or only slots with no questions yet, are not working days.
 - **Replay never counts**: it is revision (the answer is shown in the session), so it pays **0 runs** and does not extend the streak, pay the bonus or add wickets, and it can be played any day he has mistakes.
