@@ -66,7 +66,7 @@ export function ball() {
       ${q.options
 		? `<div class="opts" role="radiogroup">${q.options.map((o, j) => `<button type="button" class="brick ${['', 'yellow', 'blue', 'green'][j % 4]}" data-opt="${j}" role="radio" aria-checked="false">${esc(o)}</button>`).join('')}</div>
            <div class="answer-row" style="margin-top:22px"><button class="brick green" type="submit">Play the shot</button></div>`
-		: `<div class="answer-row"><label class="sr" for="ans">Your answer</label><input id="ans" inputmode="decimal" placeholder="Your answer" autofocus>
+		: `<div class="answer-row"><label class="sr" for="ans">Your answer</label><input id="ans" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Your answer" autofocus>
            <button class="brick green" type="submit">Play the shot</button></div>`}
       <div class="checklist"><span>Read what it asks</span><span>Units</span><span>Sense check</span></div>
     </form></div>`;

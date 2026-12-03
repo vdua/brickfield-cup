@@ -137,12 +137,12 @@ for (const slot of ['nets3', 'puzzle', 'toss', 'over']) assert.equal((await call
 assert.equal((await call('kid', 'POST', '/api/session/start', { week: 2, slot: 'match' })).status, 404, 'no worksheet yet');
 assert.equal((await call('kid', 'POST', '/api/session/start', { kind: 'after', week: 2, slot: 'nets3' })).status, 403, 'the slot decides, not the kind');
 
-// today's slot is played; a second one the same day is refused, even a missed one
+// today's slot is played; a missed one can still be caught up the same day (catch-ups are outside today's allowance)
 {
 	const a = await playSlot(2, 'nets2');
 	assert.equal(a.start.session.slot, 'nets2');
 	assert.equal(a.start.questions.length, 4);
-	assert.equal((await call('kid', 'POST', '/api/session/start', { week: 2, slot: 'nets1' })).status, 403);
+	assert.equal((await call('kid', 'POST', '/api/session/start', { week: 2, slot: 'nets1' })).status, 200, 'a missed slot is not capped by the daily allowance');
 	assert.equal((await call('kid', 'POST', '/api/session/start', { week: 2, slot: 'nets2' })).status, 409, 'already done');
 }
 sl = await slotsOf(2);
@@ -188,12 +188,13 @@ env.DB.exec('DELETE FROM holidays');
 st = (await call('kid', 'GET', '/api/state')).data;
 console.log('totals', st.totals, 'streak', st.streak, 'stage', st.stadium.stage);
 
-// a day allows as many missions as were scheduled on it: two on one day, a third (a missed one) is refused
+// a day allows as many missions as were scheduled on it: two on one day; a third scheduled for today would be refused, but a missed one is a catch-up and stays playable
 nextDay();
 assert.equal((await call('parent', 'POST', '/api/parent/plan/6/publish', { days: { nets1: t0, nets2: t0, nets3: addDay(t0, -1), puzzle: addDay(t0, 2), toss: addDay(t0, 3), match: addDay(t0, 3), over: addDay(t0, 4) } })).status, 200);
 await playSlot(6, 'nets1');
 await playSlot(6, 'nets2');
-assert.equal((await call('kid', 'POST', '/api/session/start', { week: 6, slot: 'nets3' })).status, 403);
+assert.equal((await call('kid', 'POST', '/api/session/start', { week: 6, slot: 'nets3' })).status, 200, 'catch-ups are outside the daily allowance');
+env.DB.exec('DELETE FROM sessions WHERE week = 6 AND slot = \'nets3\'');
 env.DB.exec('DELETE FROM week_slots WHERE week = 6');
 
 // rewards: request one we can't afford

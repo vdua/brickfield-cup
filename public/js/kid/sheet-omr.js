@@ -12,7 +12,7 @@ function rowHtml(W, q, i) {
 	const cur = String(W.answers[q.id] ?? '');
 	const cells = q.options
 		? q.options.map((_, j) => `<button type="button" class="obubble ${cur === String(j) ? 'on' : ''}" data-q="${q.id}" data-v="${j}" aria-pressed="${cur === String(j)}" aria-label="Question ${i + 1} option ${letter(j)}">${letter(j)}</button>`).join('')
-		: `<input class="written" data-q="${q.id}" inputmode="decimal" placeholder="Answer" aria-label="Question ${i + 1} answer" value="${esc(cur)}">`;
+		: `<input class="written" data-q="${q.id}" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Answer" aria-label="Question ${i + 1} answer" value="${esc(cur)}">`;
 	return `<div class="omrrow ${filled(W, q) ? 'done' : ''}" data-row="${q.id}"><span class="no">${i + 1}</span><div class="cells">${cells}</div></div>`;
 }
 
