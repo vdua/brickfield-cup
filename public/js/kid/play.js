@@ -216,7 +216,7 @@ export async function finish(quit) {
       <div class="art" data-asset="/assets/stadium-${f.stageAfter}.webp" style="border-radius:14px;overflow:hidden">${stadiumSVG(f.stageAfter, f.totals.runs)}</div></div>` : ''}
     <div class="panel" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between">
       <div><b>${verdict}</b><br>
-      <span class="sub">${f.bonus?.runs ? `+${f.bonus.runs} regularity run${f.bonus.runs === 1 ? '' : 's'} for showing up. ` : ''}Total runs now: ${f.totals.runs}</span></div>
+      <span class="sub">${f.bonus?.runs ? `+${f.bonus.runs} regularity run${f.bonus.runs === 1 ? '' : 's'} for showing up. ` : ''}${f.allOut?.outs ? `ALL OUT${f.allOut.outs > 1 ? ` x${f.allOut.outs}` : ''}: -${f.allOut.runs} runs. ` : ''}Total runs now: ${f.totals.runs}</span></div>
       <div style="display:flex;gap:12px;flex-wrap:wrap">${kind === 'revision' ? `<button class="brick blue" type="button" id="again">Bat again</button>` : ''}
       <button class="brick green" type="button" id="pav">Back to the pavilion</button></div>
     </div></div></div>`;

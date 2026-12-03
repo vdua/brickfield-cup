@@ -36,7 +36,7 @@ export function sheetReview(f, qs) {
       <div class="ic" data-asset="/assets/badges/${b.code}.webp">${badgeSVG(b, true)}</div><b>${esc(b.name)}</b><br><small>${esc(b.desc)}</small></div>`).join('')}</div></div>` : ''}
     ${stageUp ? `<div class="panel unlock"><div class="shout">New build: ${esc(f.stages[f.stageAfter].name)}!</div>
       <div class="art" data-asset="/assets/stadium-${f.stageAfter}.webp" style="border-radius:14px;overflow:hidden">${stadiumSVG(f.stageAfter, f.totals.runs)}</div></div>` : ''}
-    <div class="panel"><h2>Review</h2><p class="sub">Wrong and skipped questions come back in Replay.${f.bonus?.runs ? ` +${f.bonus.runs} regularity run${f.bonus.runs === 1 ? '' : 's'} for showing up.` : ''}</p>
+    <div class="panel"><h2>Review</h2><p class="sub">Wrong and skipped questions come back in Replay.${f.bonus?.runs ? ` +${f.bonus.runs} regularity run${f.bonus.runs === 1 ? '' : 's'} for showing up.` : ''}${f.allOut?.outs ? ` ALL OUT${f.allOut.outs > 1 ? ` x${f.allOut.outs}` : ''}: -${f.allOut.runs} runs.` : ''}</p>
       <div class="revlist">${f.review.map((r) => rowHtml(r, qs)).join('')}</div></div>
     <div class="panel"><button class="brick green" type="button" id="pav">Back to the pavilion</button></div>
   </div></div>`;

@@ -69,8 +69,10 @@ rp = replay([day(3), day(5)], friday, '2026-12-05'); // 4 Dec is a Friday: skipp
 assert.deepEqual([rp.streak, [...rp.dayBonus.values()]], [2, [1, 2]]);
 rp = replay(Array.from({ length: 9 }, (_, i) => day(i + 6)), none, '2026-12-14'); // days 6-14
 assert.deepEqual([...rp.dayBonus.values()], [1, 2, 3, 4, 5, 6, 6, 6, 6]); // capped at 6
-rp = replay([day(1, 6), day(2, 4)], none, '2026-12-02'); // 10 wickets reset it after the second innings
-assert.equal(rp.streak, 0);
+rp = replay([day(1, 6), day(2, 4)], none, '2026-12-02'); // 10 wickets are an all out, but the streak carries on
+assert.deepEqual([rp.streak, rp.outs, rp.wickets], [2, 1, 0]);
+rp = replay([day(1, 25)], none, '2026-12-01'); // 25 wickets: two all outs, 5 left on the counter
+assert.deepEqual([rp.outs, rp.wickets, rp.streak], [2, 5, 1]);
 rp = replay([day(1, 6), day(2, 3)], none, '2026-12-03');
 assert.deepEqual([rp.streak, rp.wicketsLeft, rp.nextBonus], [2, 1, 3]);
 
