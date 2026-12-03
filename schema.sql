@@ -126,6 +126,13 @@ CREATE TABLE IF NOT EXISTS daily_bonus (
   runs       INTEGER NOT NULL,
   created_at TEXT NOT NULL
 );
+-- Every all out (10 wickets) costs runs. One row per session that completed one or more; totals subtract the sum.
+CREATE TABLE IF NOT EXISTS all_outs (
+  session_id INTEGER PRIMARY KEY REFERENCES sessions(id),
+  outs       INTEGER NOT NULL,
+  runs       INTEGER NOT NULL,                    -- penalty, stored as a positive number
+  created_at TEXT NOT NULL
+);
 
 -- The parent publishes a week once; each mission slot then opens on its day (past slots stay playable, future ones never are).
 CREATE TABLE IF NOT EXISTS week_slots (
