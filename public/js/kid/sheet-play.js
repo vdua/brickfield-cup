@@ -31,7 +31,7 @@ function questionHtml(W) {
     <p class="qtext">${esc(q.prompt)}</p>
     ${q.options
 		? `<div class="opts" role="radiogroup">${q.options.map((o, j) => `<button type="button" class="brick ${['', 'yellow', 'blue', 'green'][j % 4]} ${cur === String(j) ? 'picked' : ''}" data-opt="${j}" role="radio" aria-checked="${cur === String(j)}">${esc(o)}</button>`).join('')}</div>`
-		: `<div class="answer-row"><label class="sr" for="ans">Your answer</label><input id="ans" inputmode="decimal" placeholder="Your answer" value="${esc(cur)}"></div>`}
+		: `<div class="answer-row"><label class="sr" for="ans">Your answer</label><input id="ans" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Your answer" value="${esc(cur)}"></div>`}
     <div class="answer-row" style="margin-top:22px">
       <button class="brick ghost" type="button" id="prev" ${W.i === 0 ? 'disabled' : ''}>Previous</button>
       ${q.options ? '<button class="brick ghost" type="button" id="clear">Clear</button>' : ''}
