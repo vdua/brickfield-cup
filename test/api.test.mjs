@@ -121,6 +121,8 @@ assert.equal(fin.bonus.runs, 0); // nothing published, so today is not a working
 	const before = (await call('kid', 'GET', '/api/state')).data;
 	const f = await answerAll(s.data);
 	assert.equal(f.session.runs, 0, 'replay pays no runs');
+	assert.ok(f.session.score < f.session.total, 'some replay answers were wrong');
+	assert.equal(f.session.wickets, 0, 'wrong replay answers are not wickets');
 	assert.equal(f.totals.runs, before.totals.runs, 'replay leaves total runs unchanged');
 	assert.equal(f.bonus.runs, 0, 'replay never pays the regularity bonus');
 	const after = (await call('kid', 'GET', '/api/state')).data;
