@@ -93,6 +93,7 @@ details.guide-done { margin-top: 12px; } details.guide-done > summary { font-wei
 .gbody { padding: 4px 16px 14px; max-width: 70ch; line-height: 1.5; }
 .gbody h3 { margin: 18px 0 4px; font-size: 17px; } .gbody h4 { margin: 14px 0 2px; font-size: 15px; }
 .gbody ul, .gbody ol { padding-left: 22px; margin: 6px 0; } .gbody li { margin: 3px 0; }
+.gbody figure { margin: 12px 0; } .gbody figure img { display: block; max-width: 100%; height: auto; border-radius: 10px; } .gbody figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
 .gbody code { background: #edf0f5; padding: 1px 5px; border-radius: 5px; font-size: 90%; }
 
 /* Calendar tab */
