@@ -15,6 +15,9 @@ A weekly teaching guide for the parent (concept cards, the Saturday script, what
 ## Markdown
 Flat frontmatter (`week`, `created`, optional `book`, `chapter`), then `# Week N: topic`, `##` sections and `###` concept headings. Supported: headings, `-` and `1.` lists, paragraphs, `**bold**`, `*italic*`, `` `code` `` and `[text](https://...)` links. Everything else is shown as plain text. The first `#` line is dropped in the app because the card already shows the title. The renderer is `public/js/parent/markdown.js`.
 
+## Figures and printable sheets
+Put images in `public/guides/img/` (SVG preferred) and a printable page next to the guide, e.g. `public/guides/week-02-bar-model.html`. Link it from the guide. Both are public static files, so keep the week's own question answers out of them.
+
 ## Taught flag
 The guide text is static, but "taught" is the parent's click, so it is stored in D1 (`guide_status`: `week`, `taught_at`).
 

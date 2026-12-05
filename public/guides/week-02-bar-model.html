@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Week 2: Draw the bar first</title>
+<style>
+	:root { --ink: #1f2937; --muted: #4b5563; --line: #d6dbe4; --blue: #2563eb; --green: #166534; }
+	* { box-sizing: border-box; }
+	body { margin: 0; font: 17px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: #f4f6fa; }
+	main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+	h1 { font-size: 28px; margin: 6px 0 4px; }
+	h2 { font-size: 21px; margin: 0 0 6px; }
+	.lead { color: var(--muted); margin: 0 0 18px; }
+	section { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 16px 0; }
+	ol.steps { padding-left: 0; list-style: none; counter-reset: s; margin: 0; }
+	ol.steps li { counter-increment: s; display: flex; gap: 12px; align-items: flex-start; margin: 10px 0; }
+	ol.steps li::before { content: counter(s); flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
+	figure { margin: 10px 0 0; }
+	figure img { display: block; width: 100%; height: auto; }
+	.tip { background: #fff7e6; border-left: 4px solid #d97706; padding: 8px 12px; border-radius: 6px; margin: 10px 0 0; }
+	.key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; color: var(--muted); font-size: 15px; }
+	.key span::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border: 2px solid; }
+	.k-blue::before { background: #cfe3ff; border-color: #2563eb; } .k-orange::before { background: #ffe0b8; border-color: #d97706; } .k-green::before { background: #d4f1d9; border-color: #16a34a; }
+	.task { margin: 14px 0 4px; font-weight: 600; }
+	.blank { display: grid; grid-template-columns: repeat(12, 1fr); height: 44px; border: 2px solid #6b7280; margin: 8px 0 22px; }
+	.blank i { border-left: 1px dashed #b6bdc9; } .blank i:first-child { border-left: 0; }
+	.mini { color: var(--muted); font-size: 15px; margin: 0; }
+	.anim { margin: 10px 0 0; }
+	.stage svg, .stage img { display: block; width: 100%; height: auto; }
+	.stage [data-step] { opacity: 0; transition: opacity .5s ease; }
+	.stage [data-step].on { opacity: 1; }
+	.stage [data-anim="grow"] { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); transition: transform .7s ease, opacity .25s ease; }
+	.stage [data-anim="grow"].on { transform: scaleX(1); }
+	.cap { margin: 8px 0 0; min-height: 3em; font-weight: 600; }
+	.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+	.ctl button { font: inherit; font-weight: 600; padding: 8px 16px; min-height: 44px; border-radius: 10px; border: 1px solid #9aa4b5; background: #fff; color: var(--ink); cursor: pointer; }
+	.ctl button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+	.ctl button:disabled { opacity: .45; cursor: default; }
+	.ctl .count { margin-left: auto; color: var(--muted); font-size: 15px; }
+	@media (prefers-reduced-motion: reduce) { .stage [data-step], .stage [data-anim="grow"] { transition: none; } }
+	@media print {
+		.stage [data-step] { opacity: 1 !important; transform: none !important; }
+		.ctl, .cap { display: none; }
+		body { background: #fff; font-size: 14px; }
+		section { break-inside: avoid; border-color: #999; }
+		.noprint { display: none; }
+	}
+</style>
+</head>
+<body>
+<main>
+	<h1>Draw the bar first</h1>
+	<p class="lead">Week 2, fractions word problems. A bar turns a wordy problem into a picture you can count. Press <b>Next</b> under each picture to watch it being drawn, one step at a time, or <b>Play</b> to see it all. Printing shows every step at once.</p>
+
+	<section>
+		<h2>The 5 steps</h2>
+		<ol class="steps">
+			<li><span><b>Find the whole.</b> Is the total given, or is it the "?"</span></li>
+			<li><span><b>Draw one bar</b> for the whole.</span></li>
+			<li><span><b>Cut it into equal units.</b> Two different fractions? Cut every unit smaller until both fit.</span></li>
+			<li><span><b>Shade what you know,</b> mark the "?", and bracket the REST each time the problem says "of the rest".</span></li>
+			<li><span><b>Find 1 unit, then the answer.</b> Check: do the parts add back to the whole?</span></li>
+		</ol>
+		<p class="tip"><b>The classic slip:</b> taking the second fraction from the whole bar. "Of the rest" means only from the units that are left.</p>
+	</section>
+
+	<section>
+		<h2>1. A fraction of a quantity</h2>
+		<p class="mini">Cut into the bottom number of units, take the top number of them.</p>
+		<div class="anim" data-steps="[&quot;Draw one bar for the whole: ₹150.&quot;, &quot;Cut it into 5 equal units. 150 ÷ 5 = 30 in each.&quot;, &quot;3/5 means shade 3 units.&quot;, &quot;3 units = 3 × 30 = ₹90.&quot;]">
+			<div class="stage"><img src="/guides/img/w2-bar-1-fraction-of.svg" alt="Bar model: 3/5 of 150. Five units of 30, three shaded, giving 90."></div>
+			<p class="cap" aria-live="polite"></p>
+			<div class="ctl"><button type="button" data-a="back">Back</button><button type="button" data-a="next" class="primary">Next</button><button type="button" data-a="play">Play</button><span class="count"></span></div>
+		</div>
+	</section>
+
+	<section>
+		<h2>2. A fraction of the remainder</h2>
+		<p class="mini">Sara takes 1/5 of the whole. Tim takes 3/4 of what is left. Look at the bracket: Tim's 3 units come from the 4 units that are left.</p>
+		<div class="anim" data-steps="[&quot;One bar for all 200 stickers, cut into 5 equal units.&quot;, &quot;Sara gets 1/5: shade 1 unit.&quot;, &quot;Look at what is LEFT: 4 units. The next fraction is taken from these only.&quot;, &quot;Tim gets 3/4 of the rest: 3 of those 4 units.&quot;, &quot;The last unit is Dev's. 1 unit = 40, so Dev keeps 40.&quot;]">
+			<div class="stage"><img src="/guides/img/w2-bar-2-remainder.svg" alt="Bar model: 200 stickers, one unit to Sara, three units to Tim, one unit left for Dev, which is 40."></div>
+			<p class="cap" aria-live="polite"></p>
+			<div class="ctl"><button type="button" data-a="back">Back</button><button type="button" data-a="next" class="primary">Next</button><button type="button" data-a="play">Play</button><span class="count"></span></div>
+		</div>
+		<div class="key"><span class="k-blue">first fraction</span><span class="k-orange">fraction of the rest</span><span class="k-green">what is left</span></div>
+	</section>
+
+	<section>
+		<h2>3. Cut the units smaller</h2>
+		<p class="mini">Thirds and quarters do not fit on one bar. Cut every third in half and you get 6 equal units, so both fractions fit.</p>
+		<div class="anim" data-steps="[&quot;Cut the whole into thirds.&quot;, &quot;Zara gets 1 third.&quot;, &quot;The rest (2 thirds) cannot be cut into quarters yet. Cut every third in half: 6 units.&quot;, &quot;Zara has 2 of the 6 units. The rest is 4 units.&quot;, &quot;A quarter of the 4 units is 1 unit for Yash. 3 units are left.&quot;]">
+			<div class="stage"><img src="/guides/img/w2-bar-3-cut-smaller.svg" alt="Bar model: 60 bricks. A bar of three parts is cut into six units; Zara gets 2, Yash gets 1, 3 are left."></div>
+			<p class="cap" aria-live="polite"></p>
+			<div class="ctl"><button type="button" data-a="back">Back</button><button type="button" data-a="next" class="primary">Next</button><button type="button" data-a="play">Play</button><span class="count"></span></div>
+		</div>
+	</section>
+
+	<section>
+		<h2>4. When the rest will not split evenly</h2>
+		<p class="mini">3/7 are used, then 1/3 of the rest. The rest is 4 sevenths and 4 cannot be shared into 3. <b>Cut every seventh into 3 pieces</b> (the second bottom number). Now the whole is 7 × 3 = 21 units, the rest is 12 and a third of it is 4.</p>
+		<div class="anim" data-steps="[&quot;Cut the ribbon into sevenths.&quot;, &quot;3 sevenths are used. The rest is 4 sevenths.&quot;, &quot;4 sevenths cannot be shared into 3. Cut EVERY seventh into 3: 21 units.&quot;, &quot;Used is 9 units. The rest is 12 units.&quot;, &quot;1/3 of 12 is 4 units. 8 units are left = 24 cm.&quot;]">
+			<div class="stage"><img src="/guides/img/w2-bar-6-irregular.svg" alt="Bar model: a 63 cm ribbon cut into 21 units. Used 9 units, next 4 units, left 8 units, which is 24 cm or 8/21 of the ribbon."></div>
+			<p class="cap" aria-live="polite"></p>
+			<div class="ctl"><button type="button" data-a="back">Back</button><button type="button" data-a="next" class="primary">Next</button><button type="button" data-a="play">Play</button><span class="count"></span></div>
+		</div>
+		<p class="tip"><b>Rule of thumb:</b> multiply the two bottom numbers to get the units in the whole bar (here 7 × 3 = 21). It always works. Sometimes a smaller bar would do (Figure 3 used 6 units, not 3 × 4 = 12), but the answer is the same.</p>
+	</section>
+
+	<section>
+		<h2>5. Work backwards</h2>
+		<p class="mini">Same bar, but now you know the end. Put the known number on its units, find 1 unit, then count all the units.</p>
+		<div class="anim" data-steps="[&quot;Draw the whole bar. It is the unknown, so label it ?.&quot;, &quot;Fri takes 1/3 (2 units). Sat takes 1/4 of the rest (1 unit).&quot;, &quot;The 3 units left are what we know: 45.&quot;, &quot;3 units = 45, so 1 unit = 15, and 6 units = 90.&quot;]">
+			<div class="stage"><img src="/guides/img/w2-bar-4-backwards.svg" alt="Bar model: 3 units equal 45, so 1 unit is 15 and the whole of 6 units is 90."></div>
+			<p class="cap" aria-live="polite"></p>
+			<div class="ctl"><button type="button" data-a="back">Back</button><button type="button" data-a="next" class="primary">Next</button><button type="button" data-a="play">Play</button><span class="count"></span></div>
+		</div>
+	</section>
+
+	<section>
+		<h2>6. Compare two shares</h2>
+		<p class="mini">Draw both bars with the same whole. The gap between them is the "how many more" number.</p>
+		<div class="anim" data-steps="[&quot;Both bars have the same whole: 12 units.&quot;, &quot;Mia read 3/4 = 9 units.&quot;, &quot;Neel read 2/3 = 8 units.&quot;, &quot;The gap is 1 unit, and that is 9 pages. 12 units = 108.&quot;]">
+			<div class="stage"><img src="/guides/img/w2-bar-5-compare.svg" alt="Bar model: Mia has 9 units and Neel has 8 units out of 12; the gap of 1 unit is 9 pages, so the book has 108 pages."></div>
+			<p class="cap" aria-live="polite"></p>
+			<div class="ctl"><button type="button" data-a="back">Back</button><button type="button" data-a="next" class="primary">Next</button><button type="button" data-a="play">Play</button><span class="count"></span></div>
+		</div>
+		<p class="tip">Here the LCM works: choose the smallest number that both bottoms divide into (4 and 3 both go into 12).</p>
+	</section>
+
+	<section>
+		<h2>Your turn (blank bars)</h2>
+		<p class="task">Rahul gives away 2/7 of his marbles, then 1/5 of the rest. He has 28 left. How many did he start with?</p>
+		<div class="blank" aria-label="Blank bar of 12 cells"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+		<p class="task">Ria read 5/8 of a book and Tom read 1/2 of it. Ria read 12 more pages. How many pages are in the book?</p>
+		<div class="blank" aria-label="Blank bar of 12 cells"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+		<p class="mini noprint">The dashed cells are only a guide. Draw your own cuts to match the problem.</p>
+	</section>
+</main>
+<script>
+(() => {
+	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	document.querySelectorAll('.anim').forEach(async (box) => {
+		const stage = box.querySelector('.stage');
+		const caps = JSON.parse(box.dataset.steps);
+		const img = stage.querySelector('img');
+		try {
+			const r = await fetch(img.getAttribute('src'));
+			if (!r.ok) throw new Error('svg');
+			stage.innerHTML = await r.text();
+		} catch (e) { box.querySelector('.ctl').hidden = true; box.querySelector('.cap').hidden = true; return; }
+		const svg = stage.querySelector('svg');
+		const items = [...svg.querySelectorAll('[data-step]')];
+		const last = caps.length;
+		const [back, next, play] = ['back', 'next', 'play'].map((a) => box.querySelector(`[data-a="${a}"]`));
+		let cur = 1;
+		let timer = null;
+		const stop = () => { clearInterval(timer); timer = null; play.textContent = cur === last ? 'Replay' : 'Play'; };
+		const show = (n) => {
+			cur = Math.max(1, Math.min(last, n));
+			items.forEach((el) => el.classList.toggle('on', Number(el.dataset.step) <= cur));
+			box.querySelector('.cap').textContent = caps[cur - 1];
+			box.querySelector('.count').textContent = `Step ${cur} of ${last}`;
+			back.disabled = cur === 1; next.disabled = cur === last;
+			if (cur === last && timer) stop();
+		};
+		back.onclick = () => { stop(); show(cur - 1); };
+		next.onclick = () => { stop(); show(cur + 1); };
+		play.onclick = () => {
+			if (timer) { stop(); return; }
+			if (cur === last) show(1);
+			play.textContent = 'Pause';
+			timer = setInterval(() => show(cur + 1), reduce ? 2600 : 2200);
+		};
+		show(1);
+	});
+})();
+</script>
+</body>
+</html>

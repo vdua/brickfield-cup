@@ -1,4 +1,4 @@
-// Tiny markdown for guides: frontmatter, headings, lists, paragraphs, **bold**, *italic*, `code`, [links](https://...). Escapes everything first.
+// Tiny markdown for guides: frontmatter, headings, lists, paragraphs, **bold**, *italic*, `code`, [links](https://... or /path), and a line `![caption](/path/to/image.svg)` for a figure. Escapes everything first.
 import { esc } from '/js/common.js';
 
 export function parseFrontmatter(text) {
@@ -17,7 +17,7 @@ function inline(s) {
 		.replace(/`([^`]+)`/g, '<code>$1</code>')
 		.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
 		.replace(/\*([^*]+)\*/g, '<i>$1</i>')
-		.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+		.replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/(?!\/))[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
 }
 
 export function renderMarkdown(src) {
@@ -30,7 +30,11 @@ export function renderMarkdown(src) {
 		const line = raw.trim();
 		const h = /^(#{1,4})\s+(.*)$/.exec(line);
 		const li = /^(?:([-*])|(\d+)\.)\s+(.*)$/.exec(line);
-		if (!line) { flush(); close(); } else if (h) {
+		const img = /^!\[([^\]]*)\]\((\/(?!\/)[^)\s]+)\)$/.exec(line);
+		if (!line) { flush(); close(); } else if (img) {
+			flush(); close();
+			out.push(`<figure><img src="${esc(img[2])}" alt="${esc(img[1])}" loading="lazy"><figcaption>${esc(img[1])}</figcaption></figure>`);
+		} else if (h) {
 			flush(); close();
 			const n = Math.min(4, h[1].length + 1); // # becomes h2 inside the card
 			out.push(`<h${n}>${inline(h[2])}</h${n}>`);
