@@ -97,7 +97,11 @@ for (const [i, q] of start.questions.entries()) {
 	const given = i % 7 === 3 ? '999' : src.a;
 	const r = (await call('kid', 'POST', `/api/session/${start.session.id}/answer`, { question_id: q.id, given, time_ms: 30000 })).data;
 	assert.equal(r.correct, given === src.a, `q${i}`);
-	if (!r.correct) wrongAttempt = r.attempt_id;
+	if (!r.correct) {
+		wrongAttempt = r.attempt_id;
+		assert.equal(r.answer, undefined, 'a wrong answer outside Replay does not reveal the answer');
+		assert.equal(r.method, undefined, 'nor the working');
+	} else assert.ok(r.answer !== undefined);
 }
 assert.equal((await call('kid', 'POST', `/api/session/${start.session.id}/answer`, { question_id: start.questions[0].id, given: '1' })).status, 409);
 assert.equal((await call('kid', 'POST', `/api/attempt/${wrongAttempt}/mistake`, { type: 'careless' })).status, 200);
