@@ -142,9 +142,10 @@ export async function submit(q, given) {
 		nb.onclick = () => { o.remove(); advance(); };
 	} else {
 		sfx('out');
+		const replay = ctx.I.kind === 'revision';
 		o.innerHTML = `<div class="result"><div class="stumps"><i></i><i></i><i></i></div><div class="shout out">OUT!</div>
-      <p style="margin:0">You said <b>${esc(q.options ? q.options[Number(given)] : given)}</b>. The answer is <b>${esc(r.answer)}</b>.</p>
-      ${r.method ? `<div class="how"><b>How:</b> ${esc(r.method)}</div>` : ''}
+      <p style="margin:0">You said <b>${esc(q.options ? q.options[Number(given)] : given)}</b>.${replay ? '' : ' This one comes back in Replay.'}</p>
+      ${replay ? `<button class="brick ghost" type="button" id="show">Show answer and working</button><div id="reveal"></div>` : ''}
       <p style="margin:10px 0 0;font-weight:800">Honest review: why did I get out?</p>
       <div class="why">
         <button class="brick yellow" type="button" data-m="careless">Silly slip</button>
@@ -153,6 +154,13 @@ export async function submit(q, given) {
         <button class="brick ghost" type="button" data-m="guess">I guessed</button>
       </div></div>`;
 		document.body.appendChild(o);
+		const show = o.querySelector('#show');
+		if (show) {
+			show.onclick = () => {
+				o.querySelector('#reveal').innerHTML = `<p style="margin:8px 0 0">The answer is <b>${esc(r.answer)}</b>.</p>${r.method ? `<div class="how"><b>How:</b> ${esc(r.method)}</div>` : ''}`;
+				show.remove();
+			};
+		}
 		o.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', async () => {
 			o.querySelectorAll('button').forEach((x) => { x.disabled = true; });
 			await api(`/attempt/${r.attempt_id}/mistake`, { body: { type: b.dataset.m } }).catch(() => {});

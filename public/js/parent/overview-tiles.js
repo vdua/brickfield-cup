@@ -10,7 +10,8 @@ const masteryColor = (accuracy) => {
 };
 const last7Of = (core) => {
 	const last7 = core.daily.slice(-7);
-	return { last7, balls: last7.reduce((a, d) => a + d.balls, 0), acc: pct(last7.reduce((a, d) => a + d.correct, 0), last7.reduce((a, d) => a + d.balls, 0)) };
+	const balls = last7.reduce((a, d) => a + d.balls, 0);
+	return { last7, balls, acc: pct(last7.reduce((a, d) => a + d.correct, 0), balls) };
 };
 const weakestOf = (topics) => [...topics].sort((a, b) => a.accuracy - b.accuracy).find((t) => t.attempts >= 3);
 
