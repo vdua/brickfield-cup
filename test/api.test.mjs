@@ -239,6 +239,8 @@ assert.equal((await call('parent', 'POST', '/api/parent/questions', { week: 6, k
 assert.equal((await call('parent', 'POST', '/api/parent/questions', { prompt: 'pick', answer: '5', options: ['a', 'b'] })).status, 400);
 const imp = (await call('parent', 'POST', '/api/parent/questions/import', { questions: [{ w: 7, k: 'before', t: 'Percentage', d: 1, q: '10% of 50?', a: '5' }] })).data;
 assert.equal(imp.imported, 1);
+const again = (await call('parent', 'POST', '/api/parent/questions/import', { questions: [{ w: 7, k: 'before', t: 'Percentage', d: 1, q: '10% of 50?', a: '5' }, { w: 7, k: 'after', t: 'Percentage', d: 1, q: '20% of 50?', a: '10' }, { w: 7, k: 'after', t: 'Percentage', d: 1, q: '20% of 50?', a: '10' }] })).data;
+assert.deepEqual(again, { imported: 1, skipped: 2 }, 'an import run twice adds nothing twice');
 assert.equal((await call('parent', 'POST', '/api/parent/messages', { body: 'Proud of you, champ!' })).status, 200);
 assert.equal((await call('parent', 'POST', '/api/parent/settings', { player_name: 'Champ', week_override: '2' })).status, 200);
 st = (await call('kid', 'GET', '/api/state')).data;
