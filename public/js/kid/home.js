@@ -1,6 +1,7 @@
 import { api, esc, toast, hydrateAssets, sfx, sound, confetti, logEvent, fmtDur, fmtWhen } from '/js/common.js';
 import { stadiumSVG, coachSVG, badgeSVG } from '/js/art.js';
 import { app, bar, ctx, KIND, TASK_COLORS, TIPS } from './state.js';
+import { groupMissions } from './mission-groups.js';
 
 // ---------- top scoreboard ----------
 export function renderBar() {
@@ -36,11 +37,11 @@ const STATE = {
 	na: () => ['No questions yet', 'na'],
 	unpublished: (x) => [`Day: ${dayName(x.day)}`, 'locked'],
 };
-function taskHtml(x) {
+function taskHtml(x, extra = '') {
 	const [text, cls] = STATE[x.status](x);
 	const playable = x.status === 'open' || x.status === 'missed';
 	const wk = x.week || ctx.S.week;
-	return `<button class="task ${cls}" type="button" data-kind="${x.kind}" data-slot="${x.slot}" data-week="${wk}" data-status="${x.status}" data-why="${esc(text)}" ${playable ? '' : "aria-disabled='true'"} style="--c:${TASK_COLORS[x.kind]}">
+	return `<button class="task ${cls} ${extra}" type="button" data-kind="${x.kind}" data-slot="${x.slot}" data-week="${wk}" data-status="${x.status}" data-why="${esc(text)}" ${playable ? '' : "aria-disabled='true'"} style="--c:${TASK_COLORS[x.kind]}">
     ${x.status === 'done' ? `<span class="tick" aria-label="done">✓</span>` : ''}
     <b>${esc(x.label)} <small>${x.base === 'nets' || x.base === 'puzzle' ? dayName(x.day) : `Week ${wk}`}</small></b><small>${esc(x.hint)}</small>
     ${x.runs !== null && x.runs !== undefined ? `<small>Score: ${x.runs}/${x.wickets}</small>` : ''}
@@ -53,6 +54,43 @@ function replayHtml() {
 	return `<button class="task extra" type="button" data-kind="revision" data-status="${none ? 'nomistakes' : 'open'}" ${none ? "aria-disabled='true'" : ''} style="--c:${TASK_COLORS.revision}">
     <b>Replay</b><small>Fix old mistakes · ${Math.min(r.due, 5) || 5} balls · optional</small>${r.n ? `<small>Done ${r.n} this week${r.best !== null ? ` · best ${r.best}/${r.total}` : ''}</small>` : ''}
     <span class="when">${none ? 'No mistakes to fix' : 'Any day'}</span></button>`;
+}
+
+// ---------- today first, then catch-ups, then the rest of the week ----------
+const missionName = (x) => `${x.label} ${x.base === 'nets' || x.base === 'puzzle' ? `on ${dayName(x.day)}` : `· Week ${x.week || ctx.S.week}`}`;
+function todayHtml(g) {
+	const play = g.today.filter((x) => x.status === 'open');
+	let sub;
+	if (play.length) sub = play.length > 1 ? `${play.length} missions today. Play them today to keep your partnership.` : 'Play it today to keep your partnership and win the Full Match badge.';
+	else if (g.today.length && g.today.every((x) => x.status === 'done')) sub = "Today's mission is done. Great knock!";
+	else if (g.today.length) sub = g.next ? `Nothing to play today. Next up: ${esc(missionName(g.next))}.` : 'Nothing to play today.';
+	else sub = g.next ? `No mission today. Next up: ${esc(missionName(g.next))}.` : 'No mission today.';
+	return `<section class="panel span2 today">
+      <h2>Today</h2><p class="sub">${sub}</p>
+      ${g.today.length ? `<div class="mission today-row">${g.today.map((x) => taskHtml(x, 'big')).join('')}</div>` : ''}
+    </section>`;
+}
+function catchUpHtml(g) {
+	if (!g.catchUp.length) return '';
+	const busy = g.today.some((x) => x.status === 'open'); // keep it folded while today's mission waits
+	return `<details class="catchup" ${busy ? '' : 'open'}>
+      <summary><h3>Catch up (${g.catchUp.length})</h3></summary>
+      <p class="sub">Missions from earlier days. You can still play them, but they count as late. Play today's first.</p>
+      <div class="mission quiet">${g.catchUp.map((x) => taskHtml(x)).join('')}</div>
+    </details>`;
+}
+function weekHtml(g, plan, w) {
+	const published = ctx.S.missions.length > 0;
+	const sub = published ? 'Each mission opens on its day.' : 'Waiting for Dad to publish this week. Then each mission opens on its day.';
+	const coming = published ? g.coming : plan.slots;
+	return `<section class="panel span2">
+      <h2>Week ${ctx.S.week}: ${esc(w.match)}</h2>
+      <p class="sub">${esc(w.topic)} · ${esc(w.phase)} phase. ${sub}</p>
+      ${catchUpHtml(g)}
+      ${published ? `<h3>Coming up</h3>` : ''}
+      <div class="mission">${coming.map((x) => taskHtml(x)).join('')}${replayHtml()}</div>
+      <p class="sub" style="margin:14px 0 0"><a href="#sheets">All worksheets and printable PDFs</a></p>
+    </section>`;
 }
 
 // ---------- home ----------
@@ -73,14 +111,15 @@ export async function home() {
 		toRuns = next ? next.runs : cur.runs;
 	const pct = next ? Math.min(1, (ctx.S.totals.runs - fromRuns) / (toRuns - fromRuns)) : 1;
 	const on = Math.round(pct * 20);
-	const msg = ctx.S.message; const { plan } = ctx.S; const
-		{ missions } = ctx.S;
+	const msg = ctx.S.message; const { plan } = ctx.S;
+	const groups = groupMissions(ctx.S.missions, ctx.S.today);
 	const tip = TIPS[new Date().getDate() % TIPS.length];
 	const goalPct = Math.min(100, Math.round((ctx.S.todayMin / Math.max(1, ctx.S.goalMin)) * 100));
 	const w = ctx.S.thisWeek;
 
 	app.innerHTML = `<main class="home">
     ${ctx.S.regularity.rest ? `<section class="panel span2"><h2>Rest day</h2><p class="sub" style="margin:0">No innings today (${esc(ctx.S.regularity.rest)}). Your partnership is safe. Back on the next working day!</p></section>` : ''}
+    ${ctx.S.missions.length ? todayHtml(groups) : ''}
     <section class="panel stadium">
       <div class="art" data-asset="/assets/stadium-${st.stage}.webp" aria-label="${esc(cur.name)}">${stadiumSVG(st.stage, ctx.S.totals.runs)}</div>
       <div class="info">
@@ -106,12 +145,7 @@ export async function home() {
       </div>
     </section>
 
-    <section class="panel span2">
-      <h2>Week ${ctx.S.week}: ${esc(w.match)}</h2>
-      <p class="sub">${esc(w.topic)} · ${esc(w.phase)} phase. ${missions.length ? 'Your missions for the next 7 days. Each opens on its day: play it then to keep your partnership and win the Full Match badge.' : 'Waiting for Dad to publish this week. Then each mission opens on its day.'}</p>
-      <div class="mission">${(missions.length ? missions : plan.slots).map(taskHtml).join('')}${replayHtml()}</div>
-      <p class="sub" style="margin:14px 0 0"><a href="#sheets">All worksheets and printable PDFs</a></p>
-    </section>
+    ${weekHtml(groups, plan, w)}
 
     <section class="panel span2">
       <h2>The road to SASMO</h2>
