@@ -28,6 +28,14 @@ If the topic is "open" (week 1 style, no specific topic), mix the 12 diagnostic 
 
 Every question has `w` = the week (never 0) and a concept id `c`. Cover every concept at least twice across practice, and once in each of before/after.
 
+## Twins for Replay (one per `practice` and `puzzle` question)
+Replay serves a twin in place of a question he got wrong, so he has to use the method again instead of recalling the answer he was shown (`docs/sessions-and-missions.md`, Twins). For each of the 12 `practice` and 6 `puzzle` questions, write one twin:
+- Same concept, method, number of steps, difficulty and answer format (multiple choice stays multiple choice with 4 options). New numbers and a new context, and a different answer from the original.
+- Keys: `w` (same week as the original), `k: "twin"`, `t`, `d`, `q`, `a`, `o` (when multiple choice), `m`, `c`, and `of` = the original's exact prompt. If that prompt is also used by another kind in the same week (diagnostic copies), add `ofk` = the original's kind.
+- Verify twins exactly like the other questions (solve from scratch in Node, one valid answer, no second valid option), and check each twin's answer differs from its original's.
+- They go in the same drafts file and, once approved, into `data/questions.json` after the week's questions; `npm run seed:build` links them by prompt and fails if an `of` matches nothing or is ambiguous. For a live site without a seed run, post them to `POST /api/parent/questions/twins` (only after the parent says yes to that upload).
+- Count them separately in the summary (18 twins on top of the 30 questions).
+
 ## Concepts (3-5 small related ideas)
 Each concept card is short and parent-readable:
 - `id` (kebab-case), `name`

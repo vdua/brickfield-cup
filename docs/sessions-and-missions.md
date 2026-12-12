@@ -17,6 +17,7 @@ Weekly format (30 questions a week, from `weekly-content`): 6 `before` + 12 `pra
 | `diagnostic` | The original 20-question baseline. Still startable through the API but no longer a mission | All `diagnostic` questions, in id order |
 | `mock` | Full mock (weeks 6, 12, 16, 19; past papers 17-18) | All `mock` questions for the week; with none, 20 random from the other kinds |
 | `worksheet` | Saturday Match (paper or on-screen worksheet) | Questions attached to a worksheet, see [worksheets.md](worksheets.md) |
+| `twin` | A twin of one question (`twin_of` = its id): same method and level, new numbers and context | Never served on its own. Replay serves it in place of the question he got wrong (see Twins below) |
 
 ## Weekly missions (slots)
 Code: `lib/api/slots.js` (plan, statuses, rules), `lib/api/kid-state.js` (what the kid sees). The parent publishes a week once (dashboard, **Week plan** tab, or `POST /api/parent/plan/:week/publish` with optional `{ days: { slot: "YYYY-MM-DD" } }`), which creates the standard 7 missions below. Until a week is published the kid can play none of it. Weeks start on Monday; default days:
@@ -52,3 +53,8 @@ Rules, all enforced in `POST /api/session/start` (the client only sends `slot` a
 - 4 spare number-sense `practice` questions are week 0 (any week); they fill in when a week's pool runs short.
 - Weeks 2-5 still have the older format: `practice` 6-7 per week and 5 `before` / 5 `after`. Weeks 6-19 have nothing yet; the `weekly-content` skill generates them.
 - Multiple-choice questions today: 2 diagnostic, 3 before, 3 after, 5 puzzles.
+
+## Twins (Replay)
+Code: `lib/api/twins.js`. A question and its twins form a family. Replay serves one question per family that has an unfixed mistake: a version other than the one he last got wrong, preferring one he has never seen, then one whose answer he was never shown (never answered right, never seen in Replay), then the one he saw longest ago. The family's mistake is fixed only by a right answer on a version other than the one he last got wrong, so recalling the answer that Replay showed him no longer counts. A question with no twin works as before: Replay serves it again and getting it right fixes it. Adding a twin to a question he once missed and then got right on the same question brings that family back into Replay once.
+
+Adding twins: in `data/questions.json` as `{"w": 2, "k": "twin", "q": ..., "a": ..., "m": ..., "of": "<the original's exact prompt>"}` (same week; add `"ofk": "practice"` when the prompt is also used by a diagnostic copy), then `npm run seed:build`; or live through `POST /api/parent/questions/twins { twins: [{ of: <id or prompt>, q, a, o?, m, d?, t?, w?, ofk? }] }`, which fills week, topic and difficulty from the original, skips repeats and links a twin row that the plain import left unlinked. Existing D1: run `migrations/2026-12-twin-questions.sql` first. 11 starter twins cover the questions he has missed so far (weeks 0-2).
