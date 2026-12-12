@@ -70,6 +70,39 @@ await call('parent', 'POST', '/api/parent/settings', { rest_days: '' }); // no w
 	assert.equal((await missions()).length, 0, 'unpublished weeks show nothing');
 }
 
+// a missed Toss lapses once its week's Super over is due; a missed Super over lapses 3 days after its date; Nets stay catch-ups
+{
+	const pub5 = (days) => call('parent', 'POST', '/api/parent/plan/5/publish', { days });
+	const slots5 = async () => Object.fromEntries((await call('parent', 'GET', '/api/parent/plan/5')).data.slots.map((x) => [x.slot, x]));
+	await pub5({
+		nets1: addDay(t0, -10),
+		nets2: addDay(t0, -9),
+		nets3: addDay(t0, -8),
+		puzzle: addDay(t0, -7),
+		toss: addDay(t0, -1),
+		match: addDay(t0, -1),
+		over: addDay(t0, 1),
+	});
+	assert.equal((await slots5()).toss.status, 'missed', 'before its Super over, a missed Toss can still be caught up');
+	await pub5({ over: t0 });
+	const s5 = await slots5();
+	assert.deepEqual([s5.toss.status, s5.over.status, s5.nets1.status], ['lapsed', 'open', 'missed'], 'the Toss lapses on Super over day; Nets never lapse');
+	assert.equal((await call('kid', 'POST', '/api/session/start', { week: 5, slot: 'toss' })).status, 403, 'a lapsed check cannot be played');
+	const seen = (await call('kid', 'GET', '/api/state')).data.missions.filter((m) => m.week === 5).map((m) => m.slot);
+	assert.ok(!seen.includes('toss') && seen.includes('nets1'), 'the kid no longer sees a lapsed check');
+	assert.ok(!(await call('parent', 'GET', '/api/parent/plan/8')).data.owed.some((x) => x.week === 5 && x.slot === 'toss'), 'a lapsed check is not owed');
+	await pub5({ toss: addDay(t0, -5), over: addDay(t0, -3) });
+	assert.equal((await slots5()).over.status, 'missed', 'a Super over can be caught up for 3 days');
+	await pub5({ over: addDay(t0, -4) });
+	assert.equal((await slots5()).over.status, 'lapsed', 'then it lapses');
+	assert.equal((await call('parent', 'DELETE', '/api/parent/plan/5/over')).status, 200);
+	await pub5({ toss: addDay(t0, -1) });
+	assert.equal((await slots5()).toss.status, 'lapsed', 'with no Super over, a missed Toss lapses the next day');
+	await pub5({ toss: t0 });
+	assert.equal((await slots5()).toss.status, 'open', 'moved to today, it can be played again');
+	await call('parent', 'DELETE', '/api/parent/plan/5');
+}
+
 // parent calendar: missions by date across plan weeks, why a day is off, and what is owed
 {
 	const far = addDay(t0, 300);

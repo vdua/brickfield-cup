@@ -7,6 +7,7 @@ const STATUS = {
 	locked: ['Opens later', ''],
 	open: ['Open today', 'mid'],
 	missed: ['Missed (can catch up)', 'bad'],
+	lapsed: ['Missed, lapsed (move it to a later date to reopen)', 'bad'],
 	done: ['Done', 'good'],
 	skip: ['Rest day, skipped', ''],
 	na: ['No content yet', ''],
