@@ -235,3 +235,11 @@ main.home { max-width: 1180px; margin: 0 auto; padding: 18px max(3vw, 14px) 60px
 .obubble { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; font-weight: 800; font-size: 16px; cursor: pointer; }
 .obubble.on { background: var(--ink); color: #fff; }
 .written { font: inherit; font-size: 18px; font-weight: 700; width: 180px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--ink); }
+
+/* home: today's mission first, catch-ups folded under it, then the rest of the week */
+.today .today-row { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 8px; }
+.task.big { min-height: 170px; padding: 18px 16px 14px; }
+.task.big b { font-size: 24px; } .task.big .when { font-size: 16px; padding: 6px 12px; }
+.panel h3 { margin: 16px 0 6px; font-size: 16px; }
+.catchup { margin-top: 6px; } .catchup summary { cursor: pointer; list-style: revert; } .catchup summary h3 { display: inline; }
+.mission.quiet .task { min-height: 110px; opacity: .85; } .mission.quiet .task b { font-size: 16px; }

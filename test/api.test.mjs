@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { makeEnv } from './dev-server.mjs';
 import { handle, isCorrect } from '../lib/api.js';
 import { replay } from '../lib/api/streak.js';
+import { groupMissions } from '../public/js/kid/mission-groups.js';
 
 const env = makeEnv(':memory:');
 const bank = JSON.parse(readFileSync(new URL('../data/questions.json', import.meta.url)));
@@ -144,6 +145,17 @@ assert.deepEqual(['missed', 'open', 'locked', 'locked', 'locked', 'na', 'locked'
 for (const slot of ['nets3', 'puzzle', 'toss', 'over']) assert.equal((await call('kid', 'POST', '/api/session/start', { week: 2, slot })).status, 403, slot);
 assert.equal((await call('kid', 'POST', '/api/session/start', { week: 2, slot: 'match' })).status, 404, 'no worksheet yet');
 assert.equal((await call('kid', 'POST', '/api/session/start', { kind: 'after', week: 2, slot: 'nets3' })).status, 403, 'the slot decides, not the kind');
+// the kid home puts today's mission first, the missed one under Catch up and the rest under Coming up
+{
+	const ks = (await call('kid', 'GET', '/api/state')).data;
+	assert.equal(ks.today, today, 'state carries the server day');
+	const g = groupMissions(ks.missions.filter((m) => m.week === 2), ks.today);
+	assert.deepEqual(g.today.map((m) => m.slot), ['nets2']);
+	assert.deepEqual(g.catchUp.map((m) => m.slot), ['nets1']);
+	assert.deepEqual(g.coming.map((m) => m.slot), ['nets3', 'puzzle', 'toss', 'over']);
+	assert.equal(g.next.slot, 'nets3');
+	assert.deepEqual(groupMissions([], today), { today: [], catchUp: [], coming: [], next: null });
+}
 
 // today's slot is played; a missed one can still be caught up the same day (catch-ups are outside today's allowance)
 {
