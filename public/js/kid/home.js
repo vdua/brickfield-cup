@@ -17,9 +17,9 @@ export function renderBar() {
 	const streakText = ctx.S.streak ? `${ctx.S.streak}-day streak` : 'No streak';
 	bar.innerHTML = `
     <div class="team"><span class="crest">${esc(initials)}</span><div><b>${esc(ctx.S.team)}</b><small>Captain ${esc(ctx.S.player)}</small></div></div>
-    <div class="stat"><small>Score</small><b class="led">${t.runs - t.bonus}/${reg.wickets}</b>
+    <div class="stat"><small>Score</small><b class="led">${t.runs}/${reg.wickets}</b>
       <small>${streakText} · ${bonusText}</small></div>
-    <div class="stat"><small>Byes</small><b class="led">${t.bonus}</b></div>
+    <div class="stat"><small>Byes in score</small><b class="led">${t.bonus}</b></div>
     <button class="iconbtn" id="snd" type="button" aria-pressed="${sound.on}">${sound.on ? 'Sound on' : 'Sound off'}</button>
     <button class="iconbtn" id="logout" type="button">Log out</button>`;
 	bar.querySelector('#snd').onclick = () => { sound.on = !sound.on; renderBar(); logEvent('sound_toggle', sound.on ? 'on' : 'off'); };
@@ -165,7 +165,7 @@ export async function home() {
     <section class="panel">
       <h2>Reward shop</h2>
       <p class="sub">Spend runs on treats. Dad approves them.</p>
-      <div class="shop-bal"><span><small>Runs to spend</small> <b>${ctx.S.totals.wallet}</b></span> <span><small>Spent so far</small> <b>${ctx.S.totals.spent}</b></span></div>
+      <div class="shop-bal"><span><small>Total runs</small> <b>${ctx.S.totals.runs}</b></span> <span><small>Spent</small> <b>${ctx.S.totals.spent}</b></span> <span><small>Left to spend</small> <b>${ctx.S.totals.wallet}</b></span></div>
       <div class="shop">${ctx.S.rewards.filter((r) => r.status !== 'approved').map((r) => {
 		const can = ctx.S.totals.wallet >= r.cost;
 		return `<div class="reward"><div><b>${esc(r.title)}</b><small>${r.cost} runs</small>

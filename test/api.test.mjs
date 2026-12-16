@@ -176,6 +176,16 @@ await playSlot(2, 'nets1');
 sl = await slotsOf(2);
 assert.equal(sl.nets1.status, 'done'); assert.equal(sl.nets1.late, true);
 assert.ok(!(await call('kid', 'GET', '/api/state')).data.badges.find((b) => b.code === 'full_match').earned_at, 'a late mission spoils the clean week');
+// one runs figure: the kid's state and the parent overview report the same total, byes included, and the same badge count
+{
+	const ks = (await call('kid', 'GET', '/api/state')).data;
+	const core = (await call('parent', 'GET', '/api/parent/overview/core')).data;
+	const won = (await call('parent', 'GET', '/api/parent/overview/badges')).data;
+	assert.equal(ks.totals.runs, core.totals.runs);
+	assert.equal(ks.totals.wallet, ks.totals.runs - ks.totals.spent);
+	assert.equal(won.total, ks.badges.length, 'the parent counts badges out of the same total as the kid');
+	assert.equal(won.badges.length, ks.badges.filter((b) => b.earned_at).length);
+}
 
 // week 1 format: 6 before, 4 practice, 6 puzzle, 6 after (one a day). Toss and Super over are played on their day, since missed checks lapse.
 assert.equal((await call('parent', 'POST', '/api/parent/plan/1/publish', { days: { ...Object.fromEntries(['nets1', 'nets2', 'nets3', 'puzzle', 'match'].map((k) => [k, addDay(today, -30)])), toss: addDay(today, 1), over: addDay(today, 4) } })).status, 200);

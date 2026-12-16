@@ -30,7 +30,7 @@ export function headHtml(core, topics) {
 
 // ---- KPI tiles: [label, value, note, alert?]
 export const KPIS = {
-	runs: (core) => ({ label: 'Total runs', value: core.totals.runs, note: core.stage }),
+	runs: (core) => ({ label: 'Total runs', value: core.totals.runs, note: `incl. ${core.totals.bonus} byes · ${core.totals.wallet} left to spend · ${core.stage}` }),
 	week: (core) => ({ label: 'This week', value: `${core.tracker[core.week - 1].minutes} min`, note: `focused time (goal ${core.settings.daily_goal_min}/day)` }),
 	acc: (core) => {
 		const { acc, balls } = last7Of(core);
@@ -108,7 +108,7 @@ export function wrongHtml({ mistakes }) {
       <div class="legend" style="margin-top:10px">${mistakes.map((m) => `<span><i style="background:${MCOL[m.m]}"></i>${MISTAKE[m.m]} · ${m.n}</span>`).join('')}</div>`;
 }
 
-export const badgesHtml = ({ badges }) => `<p class="sub">${badges.length} of 13</p>
+export const badgesHtml = ({ badges, total }) => `<p class="sub">${badges.length} of ${total}</p>
       <div>${badges.map((b) => `<span class="pill" style="margin:0 6px 6px 0;background:${b.color}22;color:${b.color}">${esc(b.name)}</span>`).join('') || '<span class="sub">None yet.</span>'}</div>`;
 
 // ---- daily practice chart
