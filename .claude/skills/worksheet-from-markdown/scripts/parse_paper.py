@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Markdown mock paper (+ optional PDF) -> worksheet upload JSON, with the structural checks.
 
-usage: parse_paper.py PAPER.md OUT.json [--pdf PAPER.pdf] [--time MIN] [--mode screen|paper] --week N [--date YYYY-MM-DD]
+usage: parse_paper.py PAPER.md OUT.json --topics TOPICS.json [--pdf PAPER.pdf] [--time MIN] [--mode screen|paper] --week N [--date YYYY-MM-DD]
+
+TOPICS.json maps each question number to a real topic, e.g. {"1": "Patterns", "2": "Logic"}. Use the topic names
+already in data/questions.json so the worksheet answers count towards topic mastery. (The section letter is not a topic.)
 
 Prints a report. Exit code 1 when a check fails (the JSON is still written so it can be inspected).
 Stdlib only; the PDF check needs `pdftotext` (poppler) and is skipped with a warning when it is missing.
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -36,21 +40,55 @@ def read_paper(text):
     return header, qs, key
 
 
-def build(header, qs, key, args):
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
+
+
+def known_topics():
+    """Topic names already used in the question bank (data/questions.json)."""
+    try:
+        bank = json.load(open(os.path.join(REPO, 'data', 'questions.json'), encoding='utf8'))
+    except OSError:
+        return set()
+    return {q.get('t') or q.get('topic') for q in bank} - {None}
+
+
+def read_topics(path):
+    raw = json.load(open(path, encoding='utf8'))
+    return {int(n): str(t).strip() for n, t in raw.items()}
+
+
+def build(header, qs, key, topics, args):
     marks = sorted({q['marks'] for q in qs})
     use_marks = all(m in (1, 2, 3) for m in marks)  # a mark value doubles as the difficulty when it fits 1..3
     dmap = {m: (m if use_marks else min(i + 1, 3)) for i, m in enumerate(marks)}
     questions = []
     for q in qs:
         a = 'ABCD'.index(key[q['n']]) if q['n'] in key else None
-        questions.append({'q': q['q'], 'o': q['o'], 'a': a, 't': f"Mock {q['sec']}", 'd': dmap[q['marks']]})
+        questions.append({'q': q['q'], 'o': q['o'], 'a': a, 't': topics.get(q['n'], ''), 'd': dmap[q['marks']]})
     table = {str(d): m for m, d in dmap.items()}
     ws = {'title': header['title'], 'mode': args.mode, 'time_limit_min': args.time or header['time'], 'week': args.week, 'set_date': args.date, 'runs_table': table}
     return {'worksheet': ws, 'questions': questions}, marks
 
 
-def checks(header, qs, key, out, pdf, args):
+def check_topics(qs, topics, known):
     bad, warn = [], []
+    missing = [q['n'] for q in qs if not topics.get(q['n'])]
+    if missing:
+        bad.append(f'no topic for questions {missing} (add them to the --topics file)')
+    looks_like_section = sorted({t for t in topics.values() if re.fullmatch(r'(Mock|Section)\s+\w', t)})
+    if looks_like_section:
+        bad.append(f'{looks_like_section} look like section names, not topics')
+    extra = sorted(set(topics) - {q['n'] for q in qs})
+    if extra:
+        bad.append(f'--topics has entries for questions that do not exist: {extra}')
+    new = sorted(set(topics.values()) - known - set(looks_like_section))
+    if known and new:
+        warn.append(f'topics not yet in the question bank (check the spelling): {new}')
+    return bad, warn
+
+
+def checks(header, qs, key, out, pdf, args, topics, known):
+    bad, warn = check_topics(qs, topics, known)
     nums = [q['n'] for q in qs]
     if nums != list(range(1, len(nums) + 1)):
         bad.append(f'question numbers are not 1..{len(nums)} in order: {nums}')
@@ -103,6 +141,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('md')
     ap.add_argument('out')
+    ap.add_argument('--topics', required=True, help='JSON file mapping question number to topic')
     ap.add_argument('--pdf')
     ap.add_argument('--time', type=int)
     ap.add_argument('--mode', default='screen', choices=['screen', 'paper'])
@@ -110,9 +149,10 @@ def main():
     ap.add_argument('--date', default=None)
     args = ap.parse_args()
     header, qs, key = read_paper(open(args.md, encoding='utf8').read())
-    out, marks = build(header, qs, key, args)
+    topics = read_topics(args.topics)
+    out, marks = build(header, qs, key, topics, args)
     json.dump(out, open(args.out, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
-    bad, warn, total = checks(header, qs, key, out, args.pdf, args)
+    bad, warn, total = checks(header, qs, key, out, args.pdf, args, topics, known_topics())
     mx = sum(out['worksheet']['runs_table'][str(q['d'])] for q in out['questions'])
     print(f"{len(qs)} questions, key covers {len(key)}, marks {total}, max runs {mx}, runs_table {out['worksheet']['runs_table']}")
     for w in warn:

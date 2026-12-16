@@ -77,6 +77,7 @@ There's also a zero-install test server that uses Node's built-in SQLite: `node 
 ## Adding questions
 
 - **One at a time:** Parent → Question bank → form.
+- **From the shell:** `PARENT_PIN=xxxx node scripts/upload-questions.mjs https://your-site data/questions.json --week 7` sends that week's questions from `data/questions.json` through the same import. Questions already in the bank (same kind, week and prompt) are skipped, by this script and by Bulk import, so importing twice adds nothing twice.
 - **A whole week at once:** Parent → Question bank → Bulk import. Paste JSON like this:
 
 ```json
