@@ -2,7 +2,7 @@
 import { api, esc } from '/js/common.js';
 import { main, renderTabs } from './state.js';
 
-const STATUS = { locked: ['Later', ''], open: ['Today', 'mid'], missed: ['Missed', 'bad'], done: ['Done', 'good'], skip: ['Skipped', ''], na: ['No content', ''] };
+const STATUS = { locked: ['Later', ''], open: ['Today', 'mid'], missed: ['Missed', 'bad'], lapsed: ['Lapsed', 'bad'], done: ['Done', 'good'], skip: ['Skipped', ''], na: ['No content', ''] };
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const addDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const fmt = (d, o) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', ...o });

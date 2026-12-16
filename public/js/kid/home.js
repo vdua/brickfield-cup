@@ -31,6 +31,7 @@ const dayName = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { 
 const STATE = {
 	open: () => ['Play today', ''],
 	missed: () => ['Missed. Play it now', 'late'],
+	lapsed: () => ['Missed', 'na'],
 	locked: (x) => [`Opens ${dayName(x.day)}`, 'locked'],
 	done: (x) => [x.late ? 'Done late' : 'Done on time', 'done'],
 	skip: () => ['Rest day', 'na'],
@@ -192,6 +193,7 @@ export async function home() {
 				na: "Dad hasn't added the questions for this one yet.",
 				skip: 'Rest day. No play today.',
 				unpublished: "Dad hasn't published this week yet.",
+				lapsed: 'This check was for its own week, and that time has passed. On to the next one!',
 				nomistakes: 'No mistakes to replay. Nice batting!',
 			}[b.dataset.status] || `Not yet. ${b.dataset.why}.`;
 			toast(why, 'error');
