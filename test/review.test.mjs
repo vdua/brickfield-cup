@@ -6,6 +6,7 @@ import { pick, dueReviews } from '../lib/api/pick.js';
 const env = makeEnv(':memory:');
 const run = (q, ...b) => env.DB.db.prepare(q).run(...b);
 run('DELETE FROM questions');
+run("INSERT INTO sessions(id, kind, week, question_ids, started_at) VALUES (1, 'practice', 1, '[]', '2026-12-01T00:00:00Z')"); // attempts below belong to session 1
 const add = (p) => Number(run("INSERT INTO questions(week, kind, topic, difficulty, prompt, answer) VALUES (1, 'practice', 'T', 2, ?, '1')", p).lastInsertRowid);
 const ago = (days) => new Date(Date.now() - days * 864e5).toISOString();
 const answer = (id, correct, days) => run("INSERT INTO attempts(session_id, question_id, given, correct, created_at) VALUES (1, ?, '1', ?, ?)", id, correct, ago(days));

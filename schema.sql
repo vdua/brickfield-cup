@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TABLE IF NOT EXISTS questions (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   week       INTEGER NOT NULL DEFAULT 0,          -- 0 = any week
-  kind       TEXT    NOT NULL,                    -- practice | before | after | puzzle | diagnostic | mock
+  kind       TEXT    NOT NULL,                    -- practice | before | after | puzzle | diagnostic | mock | worksheet | twin
   topic      TEXT    NOT NULL,
   difficulty INTEGER NOT NULL DEFAULT 2,          -- 1 easy, 2 medium, 3 hard
   prompt     TEXT    NOT NULL,
@@ -16,10 +16,12 @@ CREATE TABLE IF NOT EXISTS questions (
   method     TEXT,
   active     INTEGER NOT NULL DEFAULT 1,
   worksheet_id INTEGER,                           -- set when the question belongs to a Sunday worksheet
+  twin_of    INTEGER,                             -- kind 'twin': the question it is a twin of (same method, new numbers), served only in Replay
   created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_q_kind_week ON questions(kind, week, active);
 CREATE INDEX IF NOT EXISTS idx_q_worksheet ON questions(worksheet_id);
+CREATE INDEX IF NOT EXISTS idx_q_twin ON questions(twin_of);
 
 -- A Sunday worksheet (one per week): a set of questions (ordered by question id) plus an optional printable PDF with an OMR sheet.
 CREATE TABLE IF NOT EXISTS worksheets (

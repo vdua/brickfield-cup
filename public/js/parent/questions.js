@@ -11,7 +11,7 @@ export async function questions() {
     <form class="qform" id="qform">
       <input type="hidden" name="id">
       <label>Week<input name="week" type="number" min="0" max="19" value="${ctx.OV?.week || 1}" required></label>
-      <label>Type<select name="kind">${['practice', 'before', 'after', 'puzzle', 'mock', 'diagnostic'].map((k) => `<option value="${k}">${KIND[k]}</option>`).join('')}</select></label>
+      <label>Type<select name="kind">${['practice', 'before', 'after', 'puzzle', 'mock', 'diagnostic', 'twin'].map((k) => `<option value="${k}">${KIND[k]}</option>`).join('')}</select></label>
       <label>Topic<input name="topic" list="topiclist" required placeholder="e.g. Ratio"></label>
       <label>Difficulty<select name="difficulty"><option value="1">1 · easy (2 runs)</option><option value="2" selected>2 · medium (4 runs)</option><option value="3">3 · hard (6 runs)</option></select></label>
       <label class="wide">Question<textarea name="prompt" required></textarea></label>
@@ -37,7 +37,7 @@ export async function questions() {
 		const w = main.querySelector('#fw').value; const k = main.querySelector('#fk').value; const
 			s = main.querySelector('#fq').value.toLowerCase();
 		const list = qs.filter((q) => (w === '' || String(q.week) === w) && (!k || q.kind === k) && (!s || (q.prompt + q.topic).toLowerCase().includes(s)));
-		main.querySelector('#qbody').innerHTML = list.map((q) => `<tr><td class="num" data-l="Week">${q.week || 'any'}</td><td data-l="Type">${KIND[q.kind]}<br><small>${esc(q.topic)} · d${q.difficulty}</small></td>
+		main.querySelector('#qbody').innerHTML = list.map((q) => `<tr><td class="num" data-l="Week">${q.week || 'any'}</td><td data-l="Type">${KIND[q.kind]}<br><small>${esc(q.topic)} · d${q.difficulty}${q.twin_of ? ` · twin of #${q.twin_of}` : ''}</small></td>
       <td data-l="Question">${esc(q.prompt)}${q.options ? `<br><small>${q.options.map((o, i) => `${i}: ${esc(o)}`).join(' · ')}</small>` : ''}</td>
       <td data-l="Answer">${esc(q.options ? q.options[Number(q.answer)] : q.answer)}</td><td class="num" data-l="Right">${q.tries ? `${q.rights || 0}/${q.tries}` : ''}</td>
       <td><div class="row-actions"><button class="btn sm light" type="button" data-edit="${q.id}">Edit</button><button class="btn sm red" type="button" data-del="${q.id}">Remove</button></div></td></tr>`).join('') || `<tr><td colspan="6" class="empty">No questions match.</td></tr>`;
