@@ -6,12 +6,14 @@ import { main, ctx, renderTabs } from './state.js';
 import {
 	SPIN, KPIS, kpiHtml, headHtml, weekMaxCard, trackerHtml, masteryHtml, wrongHtml, badgesHtml, dailyLegend, drawDaily,
 } from './overview-tiles.js';
+import { dueTodayHtml } from './due-today.js';
 
 const kpi = (id, label) => `<div class="kpi" id="ov-k-${id}"><small>${label}</small><b>${SPIN}</b><em>&nbsp;</em></div>`;
 const spinner = (id) => `<div id="ov-${id}">${SPIN}</div>`;
 
 const SKELETON = `<div id="ov-root">
   <section id="ov-head">${SPIN}</section>
+  <div id="ov-today">${SPIN}</div>
   <div id="guides"></div>
   <div class="kpis">${kpi('runs', 'Total runs')}${kpi('streak', 'Streak')}${kpi('week', 'This week')}${kpi('acc', 'Accuracy, 7 days')}${kpi('slips', 'Silly slips')}${kpi('rewards', 'Reward requests')}</div>
   <div id="ov-weekmax"><section class="card"><h2>This week's maximum</h2><p class="sub">${SPIN}</p></section></div>
@@ -28,6 +30,7 @@ const SKELETON = `<div id="ov-root">
 
 // the regions of the page each part fills (all of them show an error if the part fails to load)
 const REGIONS = {
+	today: ['today'],
 	core: ['head', 'k-runs', 'k-week', 'k-acc', 'k-rewards', 'tracker', 'daily'],
 	streak: ['k-streak'],
 	topics: ['k-slips', 'mastery', 'wrong'],
@@ -45,6 +48,7 @@ export async function overview() {
 	const putKpi = (id, k) => { const el = put(`k-${id}`, kpiHtml(k)); if (el) el.className = `kpi${k.alert ? ' alert' : ''}`; };
 
 	const paint = {
+		today: (d) => put('today', dueTodayHtml(d)),
 		core(core) {
 			ctx.OV = core;
 			ctx.pending = core.pendingRewards.length;

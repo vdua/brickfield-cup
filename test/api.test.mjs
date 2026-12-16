@@ -232,7 +232,7 @@ assert.ok(ov.totals.bonus >= 1);
 	assert.ok(w2.weekMax.parts.every((p) => p.max >= 0 && !('min' in p)));
 }
 { // the overview parts the page loads tile by tile add up to the whole overview
-	const parts = Object.assign({}, ...await Promise.all(['core', 'streak', 'topics', 'week-max', 'badges'].map(async (n) => (await call('parent', 'GET', `/api/parent/overview/${n}`)).data)));
+	const parts = Object.assign({}, ...await Promise.all(['today', 'core', 'streak', 'topics', 'week-max', 'badges'].map(async (n) => (await call('parent', 'GET', `/api/parent/overview/${n}`)).data)));
 	assert.deepEqual(parts, ov);
 	assert.equal((await call('parent', 'GET', '/api/parent/overview/nope')).status, 404);
 	assert.equal((await call('kid', 'GET', '/api/parent/overview/core')).status, 403);

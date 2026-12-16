@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { makeEnv } from './dev-server.mjs';
 import { handle } from '../lib/api.js';
 import { workdayRules } from '../lib/api/streak.js';
+import { dueWarnings } from '../lib/api/due-today.js';
 
 const env = makeEnv(':memory:');
 const cookie = {};
@@ -157,6 +158,31 @@ await call('parent', 'POST', '/api/parent/settings', { rest_days: '' }); // no w
 	assert.equal((await call('parent', 'POST', '/api/parent/holidays', { day: far, note: 'x' })).status, 200);
 	assert.ok(String((await rules())(far)).startsWith('holiday'), 'a holiday wins');
 	env.DB.exec(`DELETE FROM holidays WHERE day = '${far}'; DELETE FROM week_slots WHERE week = 19`);
+}
+
+// Due today on the parent overview: today's missions, an empty one today, unpublished or empty weeks, and what is owed
+{
+	const far = addDay(t0, 500);
+	const w = (week, start, published, questions) => ({
+		week, topic: `T${week}`, start, published, questions,
+	});
+	const warn = (args) => dueWarnings({
+		today: far, missions: [], owed: 0, weeks: [], ...args,
+	}).map((x) => x.type);
+	assert.deepEqual(warn({}), [], 'nothing to warn about');
+	assert.deepEqual(warn({ missions: [{ status: 'na', week: 9, slot: 'match', label: 'Match', kind: 'worksheet' }, { status: 'open', week: 9, slot: 'nets1' }] }), ['empty']);
+	assert.deepEqual(warn({ weeks: [w(9, addDay(far, -2), true, 30), w(10, addDay(far, 5), false, 0)] }), [], 'next week is too far off to warn about');
+	assert.deepEqual(warn({ weeks: [w(9, addDay(far, -4), true, 30), w(10, addDay(far, 3), false, 0)] }), ['unpublished', 'no-questions'], 'next week starts within 3 days');
+	assert.deepEqual(warn({ weeks: [w(9, addDay(far, -1), false, 30)] }), ['unpublished'], 'this week is always checked');
+	assert.deepEqual(warn({ owed: 2 }), ['owed']);
+	// the overview part: a Match today with no worksheet shows as due and empty
+	assert.equal((await call('parent', 'POST', '/api/parent/plan/9/publish', { days: { match: t0, toss: addDay(t0, 1), over: addDay(t0, 2) } })).status, 200);
+	const d = (await call('parent', 'GET', '/api/parent/overview/today')).data.dueToday;
+	assert.equal(d.today, t0);
+	assert.ok(d.missions.some((m) => m.week === 9 && m.slot === 'match' && m.status === 'na'));
+	assert.ok(d.warnings.some((x) => x.type === 'empty' && x.week === 9 && x.slot === 'match'));
+	assert.ok(d.weeks.length >= 1 && d.weeks.every((x) => 'published' in x && 'questions' in x));
+	await call('parent', 'DELETE', '/api/parent/plan/9');
 }
 
 { // GET /plan/0 is the current week and carries the week picker, so the plan tab needs nothing else

@@ -122,3 +122,9 @@ details.guide-done { margin-top: 12px; } details.guide-done > summary { font-wei
 .addprev ul.bad { color: #c92a2a; margin: 4px 0 0; padding-left: 18px; }
 .addf button, .addprev { grid-column: 1 / -1; }
 .addf button { justify-self: start; }
+
+/* overview: Due today */
+#ov-today { margin-bottom: 16px; }
+.due-today.alert { border-color: var(--red); background: #fff5f5; }
+.due-list, .due-warn { margin: 8px 0 0; padding-left: 18px; } .due-list li, .due-warn li { margin: 4px 0; }
+.due-warn li { color: #c92a2a; } .due-warn a { font-weight: 600; }
