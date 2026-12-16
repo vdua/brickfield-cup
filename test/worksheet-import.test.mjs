@@ -38,6 +38,7 @@ const imp = (body) => call('parent', 'POST', '/api/parent/questions/import', bod
 assert.equal((await imp({ worksheet_id: 99999, questions: mk(1, () => 1) })).status, 404);
 assert.equal((await imp({ worksheet_id: ws.id, questions: [{ q: 'x' }] })).status, 400);
 assert.equal(sql('SELECT id FROM questions WHERE worksheet_id=?', ws.id).length, 0, 'a bad batch stores nothing');
+assert.equal((await imp({ worksheet_id: ws.id, questions: [{ ...mk(1, () => 1)[0], t: 'Mock A' }] })).status, 400, 'a section name is not a topic');
 
 // import: links, forces kind and week, keeps order and per-question d
 const qs = mk(5, (i) => (i < 3 ? 1 : 3));
