@@ -10,10 +10,10 @@ Weekly format (30 questions a week, from `weekly-content`): 6 `before` + 12 `pra
 | Kind | Role in the plan | What the app serves |
 | --- | --- | --- |
 | `before` | Toss: Saturday check before the topic is taught | All `before` questions for the week (6) |
-| `practice` | Nets: Mon, Tue, Wed practice (4 questions per session) | 4 random from the week, preferring ones he hasn't got right; tops up from earlier weeks and week 0 |
+| `practice` | Nets: Mon, Tue, Wed practice (4 questions per session) | 4 random from the week, preferring ones he hasn't got right; a short week tops up from earlier weeks and week 0, weakest topics first (lowest accuracy over 3+ answers, as in "Focus next") |
 | `puzzle` | Thursday scored puzzle day (6 questions) | 6: this week's first, then week-0 puzzles; preferring ones he hasn't got right |
 | `after` | Sunday check after teaching; gain vs `before` earns an improvement badge | All `after` questions for the week (6) |
-| `revision` | "Replay": re-serves up to 5 questions he got wrong and hasn't since got right. Not a stored kind | Wrong-then-unfixed attempts only, up to 5 (no top-up) |
+| `revision` | "Replay": re-serves up to 5 questions he got wrong and hasn't since got right, plus up to 2 he got right at least 7 days ago (spaced review). Not a stored kind | Wrong-then-unfixed attempts, up to 5, then questions whose latest answer was right and is 7+ days old, fewest right answers first, up to 2 |
 | `diagnostic` | The original 20-question baseline. Still startable through the API but no longer a mission | All `diagnostic` questions, in id order |
 | `mock` | Full mock (weeks 6, 12, 16, 19; past papers 17-18) | All `mock` questions for the week; with none, 20 random from the other kinds |
 | `worksheet` | Saturday Match (paper or on-screen worksheet) | Questions attached to a worksheet, see [worksheets.md](worksheets.md) |
@@ -39,7 +39,7 @@ A mission belongs to a plan week (its questions come from that week) but its dat
 - **Calendar tab** (`GET /api/parent/calendar?from=YYYY-MM-DD&days=28`, `lib/api/calendar.js`, `public/js/parent/calendar.js`): a Monday-to-Sunday grid of every mission of every plan week by date, with off days (rest day, holiday, no mission) greyed and labelled, and what is owed above it. Read-only; each mission links to its Week plan.
 - Slot names: `nets<n>`, `puzzle` / `puzzle<n>`, `toss`, `match`, `over` (`slotInfo` in `slots.js` derives the kind from the name).
 
-Replay (`revision`) is an optional extra, not a slot, and can be played any day, but only while he has unfixed mistakes. With none, `POST /api/session/start` returns 404 and the home button is disabled (`replay.due` in `/api/state`).
+Replay (`revision`) is an optional extra, not a slot, and can be played any day, but only while he has unfixed mistakes or a right answer due for review. With none, `POST /api/session/start` returns 404 and the home button is disabled (`replay.due` in `/api/state`).
 
 Rules, all enforced in `POST /api/session/start` (the client only sends `slot` and `week`; the server decides the kind and today from its own clock, so changing the device date does nothing):
 - Slot statuses: `locked` (day is ahead, never playable), `open` (today), `missed` (past and not done, still playable), `done`, `skip` (the day is a rest day or holiday, not a failure), `na` (no questions or worksheet yet), `unpublished`.

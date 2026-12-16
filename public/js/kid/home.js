@@ -51,7 +51,7 @@ function replayHtml() {
 	const r = ctx.S.replay;
 	const none = !r.due;
 	return `<button class="task extra" type="button" data-kind="revision" data-status="${none ? 'nomistakes' : 'open'}" ${none ? "aria-disabled='true'" : ''} style="--c:${TASK_COLORS.revision}">
-    <b>Replay</b><small>Fix old mistakes · ${Math.min(r.due, 5) || 5} balls · optional</small>${r.n ? `<small>Done ${r.n} this week${r.best !== null ? ` · best ${r.best}/${r.total}` : ''}</small>` : ''}
+    <b>Replay</b><small>Fix old mistakes, recap old wins · ${Math.min(r.due, 7) || 5} balls · optional</small>${r.n ? `<small>Done ${r.n} this week${r.best !== null ? ` · best ${r.best}/${r.total}` : ''}</small>` : ''}
     <span class="when">${none ? 'No mistakes to fix' : 'Any day'}</span></button>`;
 }
 

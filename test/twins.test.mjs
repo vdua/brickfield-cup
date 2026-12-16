@@ -86,7 +86,7 @@ const goneTwin = addQ('twin', 'gone twin', gone);
 answer('practice', gone, false);
 sql.prepare('UPDATE questions SET active=0 WHERE id=?').run(gone);
 assert.deepEqual(await due(), [goneTwin]);
-assert.deepEqual((await pick(env.DB, 'revision', 1)).map((q) => q.id), [goneTwin], 'Replay picks through the same rule');
+assert.deepEqual((await pick(env.DB, 'revision', 1)).map((q) => q.id).slice(0, 1), [goneTwin], 'Replay picks through the same rule (spaced reviews may follow)');
 answer('revision', goneTwin, true);
 
 // parent route: add a twin by id or by prompt (ofk when a prompt is shared), skip repeats, link an orphan

@@ -87,4 +87,8 @@ Each concept card is short and parent-readable:
 Then print a short summary: counts per kind, concepts, the guide's due date, flagged doubts, and what the parent must check.
 
 ## After the parent approves
-Append the approved questions to `data/questions.json`, run `npm run seed:build` and `npm test`, and delete the question drafts. The guide is already in `public/guides/`; commit it with the PR. Do not edit `seed.sql` by hand. Per `AGENTS.md`, work on a branch and raise a PR; never commit to `main`.
+1. Append the approved questions to `data/questions.json`, run `npm run seed:build` and `npm test`, and delete the question drafts. The guide is already in `public/guides/`; commit it with the PR. Do not edit `seed.sql` by hand. Per `AGENTS.md`, work on a branch and raise a PR; never commit to `main`. `data/questions.json` stays the full copy of the bank.
+2. **Upload the week to the app**, so the kid sees it without a seed run. Check the count first, then upload:
+   `node scripts/upload-questions.mjs BASE_URL data/questions.json --week N --dry-run`
+   `PARENT_PIN=<parent PIN> node scripts/upload-questions.mjs BASE_URL data/questions.json --week N`
+   It signs in as the parent and posts to `POST /api/parent/questions/import` in small batches. The server skips any question already in the bank (same kind, week and prompt), so a second run adds nothing; the script prints how many were imported and skipped. Try it on local dev first (`npm run dev:node`, PIN 9999, `http://localhost:8788`). **The live site is production: upload there only after the parent says yes to that upload**, and ask them for the PIN rather than reading it from a file. Never print or save the PIN.
