@@ -243,3 +243,19 @@ main.home { max-width: 1180px; margin: 0 auto; padding: 18px max(3vw, 14px) 60px
 .panel h3 { margin: 16px 0 6px; font-size: 16px; }
 .catchup { margin-top: 6px; } .catchup summary { cursor: pointer; list-style: revert; } .catchup summary h3 { display: inline; }
 .mission.quiet .task { min-height: 110px; opacity: .85; } .mission.quiet .task b { font-size: 16px; }
+
+/* extra practice: printable sheet */
+body.printing .scorebar { display: none; }
+.printsheet { max-width: 760px; margin: 0 auto; padding: 24px; background: #fff; color: #111; }
+.printsheet h1 { margin: 0 0 6px; font-size: 1.5rem; }
+.printsheet .meta { color: #444; margin: 0 0 18px; }
+.printsheet ol { padding-left: 22px; }
+.printsheet li { margin-bottom: 18px; break-inside: avoid; }
+.printsheet .popts { display: flex; gap: 18px; flex-wrap: wrap; }
+.printsheet .work { height: 90px; border: 1px dashed #bbb; border-radius: 8px; }
+.printsheet .pans { margin: 6px 0 0; }
+@media print {
+  .scorebar, .noprint { display: none !important; }
+  body { background: #fff !important; }
+  .printsheet { padding: 0; }
+}

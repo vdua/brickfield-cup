@@ -44,7 +44,7 @@ export async function worksheets() {
 	main.innerHTML = `${formHtml()}<section class="card"><h2>Worksheets</h2>
     <p class="sub">Add a worksheet from the skill's JSON file and its PDF. You can change the mode, clock and runs until it is handed in, move its week and date until he starts it, swap the printable PDF or remove a worksheet. Removing hides it from him; sessions already played stay in the history.</p>
     <div class="scroll"><table class="stackt"><thead><tr><th>Worksheet</th><th>Set for</th><th>How</th><th class="num">Questions</th><th>PDF</th><th>Result</th><th></th></tr></thead><tbody>
-    ${list.map((w) => `<tr><td data-l="Worksheet"><b>${esc(w.title)}</b><br><small>${w.week ? `Week ${w.week}` : 'No week'}</small></td><td data-l="Set for">${setFor(w)}</td>
+    ${list.map((w) => `<tr><td data-l="Worksheet"><b>${esc(w.title)}</b><br><small>${w.week ? `Week ${w.week}` : 'No week'}</small>${w.extra ? ' <span class="pill mid">Extra practice</span>' : ''}</td><td data-l="Set for">${setFor(w)}</td>
       <td data-l="How">${how(w)}</td>
       <td class="num" data-l="Questions">${w.questions}</td><td data-l="PDF">${w.has_pdf ? 'Yes' : '<span class="pill bad">None</span>'}</td><td data-l="Result">${status(w)}</td>
       <td><label class="btn sm light" style="cursor:pointer">${w.has_pdf ? 'Replace PDF' : 'Add PDF'}<input type="file" accept="application/pdf" data-pdf="${w.id}" hidden></label>
