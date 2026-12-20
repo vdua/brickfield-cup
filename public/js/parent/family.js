@@ -37,6 +37,7 @@ export async function settings() {
     <label class="field">Week override (currently week ${s.week})<input name="week_override" type="number" min="0" max="19" value="${esc(s.week_override)}"></label>
     <label class="field">Daily goal, minutes<input name="daily_goal_min" type="number" min="5" max="180" value="${esc(s.daily_goal_min)}"></label>
     <label class="field">Weekly rest day (no play, streak safe)<select name="rest_days">${[['5', 'Friday'], ['6', 'Saturday'], ['0', 'Sunday'], ['', 'None']].map(([v, n]) => `<option value="${v}" ${String(s.rest_days ?? '5') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="field">Show him the answers and working (the "How" after a question, the answer to one he missed in Replay, and the worksheet review)<select name="show_solutions">${[['0', 'Hidden: I go through the method with him'], ['1', 'Shown']].map(([v, n]) => `<option value="${v}" ${String(s.show_solutions ?? '0') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <div><button class="btn green" type="submit">Save</button></div>
   </form></section>
   <section class="card" style="max-width:640px;margin-top:16px"><h2>Holidays</h2><p class="sub">He cannot play on a holiday, and it never breaks his partnership streak. Add a day before it happens, or the day after to protect a missed day.</p>

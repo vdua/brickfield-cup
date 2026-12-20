@@ -51,10 +51,14 @@ function taskHtml(x, extra = '') {
 }
 function replayHtml() {
 	const r = ctx.S.replay;
-	const none = !r.due;
-	return `<button class="task extra" type="button" data-kind="revision" data-status="${none ? 'nomistakes' : 'open'}" ${none ? "aria-disabled='true'" : ''} style="--c:${TASK_COLORS.revision}">
+	const capped = !r.resumable && r.left === 0; // 2 rounds a day; an unfinished round can always be finished
+	const none = !r.due && !r.resumable;
+	let status = 'open'; let when = r.resumable ? 'Carry on' : `${r.left ?? 2} left today`;
+	if (none) { status = 'nomistakes'; when = 'No mistakes to fix'; } else if (capped) { status = 'replaycap'; when = 'Done for today'; }
+	const off = status !== 'open';
+	return `<button class="task extra" type="button" data-kind="revision" data-status="${status}" ${off ? "aria-disabled='true'" : ''} style="--c:${TASK_COLORS.revision}">
     <b>Replay</b><small>Fix old mistakes, recap old wins · ${Math.min(r.due, 7) || 5} balls · optional</small>${r.n ? `<small>Done ${r.n} this week${r.best !== null ? ` · best ${r.best}/${r.total}` : ''}</small>` : ''}
-    <span class="when">${none ? 'No mistakes to fix' : 'Any day'}</span></button>`;
+    <span class="when">${when}</span></button>`;
 }
 
 // ---------- today first, then catch-ups, then the rest of the week ----------
@@ -195,6 +199,7 @@ export async function home() {
 				unpublished: "Dad hasn't published this week yet.",
 				lapsed: 'This check was for its own week, and that time has passed. On to the next one!',
 				nomistakes: 'No mistakes to replay. Nice batting!',
+				replaycap: "That's 2 Replay rounds today. Great work! Come back tomorrow to fix more.",
 			}[b.dataset.status] || `Not yet. ${b.dataset.why}.`;
 			toast(why, 'error');
 			return;
