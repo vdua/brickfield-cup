@@ -1,11 +1,13 @@
 // Twin questions: Replay serves a twin of a missed question, and only a right answer on another version fixes it.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { makeEnv } from './dev-server.mjs';
 import { handle } from '../lib/api.js';
 import { pick } from '../lib/api/pick.js';
 import { replayMistakes } from '../lib/api/twins.js';
 import { isCorrect } from '../lib/api/answers.js';
 
+const bank = JSON.parse(readFileSync(new URL('../data/questions.json', import.meta.url), 'utf8'));
 const env = makeEnv(':memory:');
 const sql = env.DB.db;
 const cookie = { parent: '' };
@@ -21,7 +23,7 @@ await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' });
 
 // the seed's starter twins are linked to the right originals and never served outside Replay
 const seeded = sql.prepare("SELECT t.prompt tp, t.answer, o.kind ok, o.prompt op FROM questions t JOIN questions o ON o.id=t.twin_of WHERE t.kind='twin'").all();
-assert.equal(seeded.length, 11);
+assert.equal(seeded.length, bank.filter((q) => q.k === 'twin').length);
 assert.ok(seeded.every((r) => r.ok === 'practice' || r.ok === 'puzzle'), 'diagnostic copies share prompts: twins must link to the practice/puzzle question');
 assert.equal(sql.prepare("SELECT COUNT(*) n FROM questions WHERE kind='twin' AND twin_of IS NULL").get().n, 0);
 for (let i = 0; i < 20; i++) {
