@@ -44,3 +44,22 @@ export function sheetReview(f, qs) {
 	if (f.newBadges.length || stageUp) { sfx('badge'); confetti(160); }
 	app.querySelector('#pav').onclick = () => { window.location.hash = 'home'; };
 }
+
+// Extra practice: just the score and what was right or wrong. Nothing changes in runs, wickets or the streak.
+export function extraReview(f, qs) {
+	app.innerHTML = `<div class="pitch"><div class="summary">
+    <div class="board">
+      <div style="color:#adb5bd;font-weight:700">Extra practice handed in</div>
+      <div class="led score">${f.score}/${f.total}</div><small style="color:#adb5bd">correct</small>
+      <div class="row">
+        <div><b>${f.score}</b><small>correct</small></div>
+        <div><b>${f.wrong}</b><small>wrong</small></div>
+        <div><b>${f.skipped}</b><small>skipped</small></div>
+      </div>
+    </div>
+    <div class="panel"><h2>Review</h2><p class="sub">Practice only: your runs, wickets and streak stay as they were. Wrong and skipped questions come back in Replay.</p>
+      <div class="revlist">${f.review.map((r) => rowHtml(r, qs)).join('')}</div></div>
+    <div class="panel"><button class="brick green" type="button" id="pav">Back to the pavilion</button></div>
+  </div></div>`;
+	app.querySelector('#pav').onclick = () => { window.location.hash = 'home'; };
+}

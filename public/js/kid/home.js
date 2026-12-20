@@ -2,6 +2,7 @@ import { api, esc, toast, hydrateAssets, sfx, sound, confetti, logEvent, fmtDur,
 import { stadiumSVG, coachSVG, badgeSVG } from '/js/art.js';
 import { app, bar, ctx, KIND, TASK_COLORS, TIPS } from './state.js';
 import { groupMissions } from './mission-groups.js';
+import { extrasHtml } from './extras-list.js';
 
 // ---------- top scoreboard ----------
 export function renderBar() {
@@ -147,6 +148,8 @@ export async function home() {
     </section>
 
     ${weekHtml(groups, plan, w)}
+
+    ${extrasHtml(ctx.S.extras)}
 
     <section class="panel span2">
       <h2>The road to SASMO</h2>
