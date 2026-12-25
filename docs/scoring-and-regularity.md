@@ -27,6 +27,7 @@ A correct answer earns runs by difficulty: easy 2, medium 4, hard 6 (`RUNS_FOR` 
 ## Rest days and holidays
 - Weekly rest day: setting `rest_days` (comma list of weekdays, 0 = Sunday ... 5 = Friday; default `5`; empty = none), edited in Parent > Settings.
 - Holidays: table `holidays`, managed in Parent > Settings (`GET/POST /api/parent/holidays`, `DELETE /api/parent/holidays/:day`).
+- Cancelling a rest day: on a weekly rest day (not a holiday), Parent > Overview > Due today offers **Cancel rest day**; once cancelled it offers **Bring back the rest day**. The option only exists on that day: `GET /api/parent/rest-today` returns `{ day, restDay, cancelled }`, `POST /api/parent/rest-today/cancel` cancels today and `DELETE` restores it (both 409 when today is not a weekly rest day). Cancelled days are kept in `rest_cancels` (`lib/api/rest.js`), and `restReason` treats them as normal days everywhere: today's missions open, the kid can start sessions, and the day counts as a working day for the streak if a playable mission is scheduled on it (with nothing scheduled, it is still skipped). `dueToday.rest` in `GET /api/parent/overview/today` carries the same view.
 - On a rest day or holiday the kid cannot start a session or submit a paper worksheet (HTTP 403 with the reason). `/api/state` returns `regularity: { nextBonus, wicketsLeft, rest }`; the home screen shows a rest-day panel.
 
 ## This week's maximum (`lib/api/potential.js`)
@@ -34,7 +35,7 @@ A correct answer earns runs by difficulty: easy 2, medium 4, hard 6 (`RUNS_FOR` 
 The regularity bonus is `{ banked, max }`: what the days already played paid, up to what he can still bank by playing every remaining working day, continuing the streak he is on now (1, 2, ... capped at 6). Replay is not counted. A week with no questions loaded shows a message instead of a total.
 
 ## Existing databases
-Run `migrations/2026-12-all-outs.sql` the same way (creates `all_outs`; additive, safe to repeat) before deploying the all out penalty. Run `migrations/2026-11-weekly-format.sql` against the live D1 **before** deploying this code (it is additive and safe to repeat; the new code reads `holidays`). It creates `holidays` and `daily_bonus`, adds the `rest_days` setting, and applies the week 1 question changes without duplicating anything:
+Run `migrations/2026-12-rest-cancels.sql` the same way (creates `rest_cancels`; additive, safe to repeat). Code deployed before it runs keeps working; only the Cancel rest day button reports that the update is missing. Run `migrations/2026-12-all-outs.sql` the same way (creates `all_outs`; additive, safe to repeat) before deploying the all out penalty. Run `migrations/2026-11-weekly-format.sql` against the live D1 **before** deploying this code (it is additive and safe to repeat; the new code reads `holidays`). It creates `holidays` and `daily_bonus`, adds the `rest_days` setting, and applies the week 1 question changes without duplicating anything:
 
 ```
 npx wrangler d1 execute brickfield-db --remote --file=migrations/2026-11-weekly-format.sql

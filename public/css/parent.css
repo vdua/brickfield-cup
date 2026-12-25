@@ -128,4 +128,5 @@ details.guide-done { margin-top: 12px; } details.guide-done > summary { font-wei
 .due-today.alert { border-color: var(--red); background: #fff5f5; }
 .due-list, .due-warn { margin: 8px 0 0; padding-left: 18px; } .due-list li, .due-warn li { margin: 4px 0; }
 .due-warn li { color: #c92a2a; } .due-warn a { font-weight: 600; }
+.rest-today { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0; } .rest-today p { margin: 0; flex: 1 1 260px; }
 .addf label.chk { flex-direction: row; align-items: flex-start; gap: 8px; }

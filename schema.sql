@@ -125,6 +125,11 @@ CREATE TABLE IF NOT EXISTS holidays (
   note       TEXT,
   created_at TEXT NOT NULL
 );
+-- Weekly rest days the parent cancelled on the day itself (Parent > Overview > Due today): that day is a normal day.
+CREATE TABLE IF NOT EXISTS rest_cancels (
+  day        TEXT PRIMARY KEY,                    -- IST day, YYYY-MM-DD
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS daily_bonus (
   day        TEXT PRIMARY KEY,
   runs       INTEGER NOT NULL,
