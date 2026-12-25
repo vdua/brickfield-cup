@@ -159,7 +159,8 @@ INSERT OR IGNORE INTO settings(key, value) VALUES
   ('start_date', '2026-11-23'),
   ('week_override', '0'),
   ('daily_goal_min', '30'),
-  ('rest_days', '5');                            -- weekdays with no play, comma list, 0 = Sunday ... 5 = Friday; empty = none
+  ('rest_days', '5'),                            -- weekdays with no play, comma list, 0 = Sunday ... 5 = Friday; empty = none
+  ('show_solutions', '0');                       -- 1 = the kid sees worked methods and the answers to his misses; 0 or no row = hidden
 
 INSERT INTO rewards(title, cost)
   SELECT 'Extra 30 min cricket on Sunday', 300 WHERE NOT EXISTS (SELECT 1 FROM rewards);

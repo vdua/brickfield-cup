@@ -13,7 +13,7 @@ function rowHtml(r, qs) {
 	const q = qs.find((x) => x.id === r.question_id);
 	const [word, cls] = verdict(r);
 	const mine = r.skipped ? '' : `<small>You wrote: <b>${esc(shown(q, r.given))}</b></small>`;
-	const right = r.correct ? '' : `<small>Answer: <b>${esc(r.answer)}</b></small>`;
+	const right = r.correct || r.answer === undefined ? '' : `<small>Answer: <b>${esc(r.answer)}</b></small>`;
 	return `<div class="rev ${cls}"><div><b>${qs.indexOf(q) + 1}. ${esc(q.prompt)}</b>${mine}${right}
     ${r.method && !r.correct ? `<div class="how"><b>How:</b> ${esc(r.method)}</div>` : ''}</div><span class="chip">${word}</span></div>`;
 }

@@ -145,7 +145,8 @@ export async function submit(q, given) {
 		const replay = ctx.I.kind === 'revision';
 		o.innerHTML = `<div class="result"><div class="stumps"><i></i><i></i><i></i></div><div class="shout out">OUT!</div>
       <p style="margin:0">You said <b>${esc(q.options ? q.options[Number(given)] : given)}</b>.${replay ? '' : ' This one comes back in Replay.'}</p>
-      ${replay ? `<button class="brick ghost" type="button" id="show">Show answer and working</button><div id="reveal"></div>` : ''}
+      ${replay && r.answer !== undefined ? `<button class="brick ghost" type="button" id="show">Show answer and working</button><div id="reveal"></div>` : ''}
+      ${replay && r.answer === undefined ? `<p style="margin:6px 0 0">Go through this one with Dad. It stays in Replay until you fix it.</p>` : ''}
       <p style="margin:10px 0 0;font-weight:800">Honest review: why did I get out?</p>
       <div class="why">
         <button class="brick yellow" type="button" data-m="careless">Silly slip</button>
@@ -225,7 +226,7 @@ export async function finish(quit) {
     <div class="panel" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between">
       <div><b>${verdict}</b><br>
       <span class="sub">${f.bonus?.runs ? `+${f.bonus.runs} regularity run${f.bonus.runs === 1 ? '' : 's'} for showing up. ` : ''}${f.allOut?.outs ? `ALL OUT${f.allOut.outs > 1 ? ` x${f.allOut.outs}` : ''}: -${f.allOut.runs} runs. ` : ''}Total runs now: ${f.totals.runs}</span></div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap">${kind === 'revision' ? `<button class="brick blue" type="button" id="again">Bat again</button>` : ''}
+      <div style="display:flex;gap:12px;flex-wrap:wrap">${kind === 'revision' && f.replayLeft !== 0 ? `<button class="brick blue" type="button" id="again">Bat again</button>` : ''}
       <button class="brick green" type="button" id="pav">Back to the pavilion</button></div>
     </div></div></div>`;
 	hydrateAssets(app);

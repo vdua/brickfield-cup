@@ -3,7 +3,7 @@
 The plan itself is in [sasmo-plan.md](sasmo-plan.md). Vocabulary: one question = a **ball**, one session = an **innings**, one week of the plan = a **match**.
 
 ## Question kinds
-`questions.kind` (see `schema.sql`, `lib/api/pick.js`). Questions carry `week` (0 = any week), `topic`, `difficulty` (1 easy, 2 medium, 3 hard), `answer`, optional `options` (multiple choice, answer = 0-based index) and `method` (one-line worked solution shown in review).
+`questions.kind` (see `schema.sql`, `lib/api/pick.js`). Questions carry `week` (0 = any week), `topic`, `difficulty` (1 easy, 2 medium, 3 hard), `answer`, optional `options` (multiple choice, answer = 0-based index) and `method` (one-line worked solution, shown to the kid only when the parent's solutions switch is on).
 
 Weekly format (30 questions a week, from `weekly-content`): 6 `before` + 12 `practice` + 6 `puzzle` + 6 `after`. `practice` is free-text only; `before`, `after` and `puzzle` mix multiple choice and free-text about half and half.
 
@@ -40,6 +40,10 @@ A mission belongs to a plan week (its questions come from that week) but its dat
 - Slot names: `nets<n>`, `puzzle` / `puzzle<n>`, `toss`, `match`, `over` (`slotInfo` in `slots.js` derives the kind from the name).
 
 Replay (`revision`) is an optional extra, not a slot, and can be played any day, but only while he has unfixed mistakes or a right answer due for review. With none, `POST /api/session/start` returns 404 and the home button is disabled (`replay.due` in `/api/state`).
+
+Replay is capped at **2 rounds a day** (IST), in `lib/api/replay-cap.js`. A round counts once he has answered at least one ball in it, finished or not; a round opened and left with no answer does not count. Starting Replay again the same day resumes today's unfinished round (only its unanswered balls come back) instead of opening a new one. Past the cap, `POST /api/session/start` returns 403 with a friendly message, `/api/state` has `replay.left = 0`, the home button is disabled, and the finish response's `replayLeft: 0` hides "Bat again".
+
+**Solutions switch** (`settings.show_solutions`, parent Settings tab): `0` or no row (the default) means the kid never sees a worked method or the answer to a question he missed, anywhere: after an answer in any innings, in Replay, and in the worksheet and extra-practice reviews. A right answer still echoes the answer. `1` shows the method after every answer, the "Show answer and working" button after a miss in Replay, and answers and methods in the worksheet review. The parent dashboard always shows both.
 
 Rules, all enforced in `POST /api/session/start` (the client only sends `slot` and `week`; the server decides the kind and today from its own clock, so changing the device date does nothing):
 - Slot statuses: `locked` (day is ahead, never playable), `open` (today), `missed` (past and not done, still playable), `lapsed` (a missed Toss or Super over whose time has passed, not playable), `done`, `skip` (the day is a rest day or holiday, not a failure), `na` (no questions or worksheet yet), `unpublished`.

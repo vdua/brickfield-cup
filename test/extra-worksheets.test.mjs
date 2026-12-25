@@ -77,7 +77,7 @@ assert.equal(done.status, 200);
 assert.equal(done.data.extra, true); assert.equal(done.data.score, 1);
 assert.equal(done.data.wrong, 1); assert.equal(done.data.skipped, 1);
 assert.deepEqual(done.data.review.map((r) => r.correct), [true, false, false]);
-assert.equal(done.data.review[1].answer, '4', 'the right answer is shown for a wrong one');
+assert.equal(done.data.review[1].answer, undefined, 'solutions are hidden by default: no right answer for a wrong one (see replay-cap.test.mjs)');
 assert.equal(done.data.runs, undefined); assert.equal(done.data.totals, undefined);
 assert.equal(count(`SELECT COUNT(*) n FROM sessions WHERE id=${sid} AND ended_at IS NOT NULL AND runs=0 AND wickets=0 AND score=1`), 1);
 assert.equal(count('SELECT COUNT(*) n FROM worksheet_drafts'), 0);
