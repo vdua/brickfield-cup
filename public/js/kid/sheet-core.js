@@ -1,7 +1,7 @@
 // Shared by the on-screen worksheet and the paper OMR grid: draft saving, counts, the clock and the hand-in.
 import { api, toast } from '/js/common.js';
 import { ctx } from './state.js';
-import { sheetReview } from './sheet-review.js';
+import { sheetReview, extraReview } from './sheet-review.js';
 
 const SAVE_MS = 800;
 export const filled = (W, q) => String(W.answers[q.id] ?? '').trim() !== '';
@@ -43,7 +43,7 @@ export function startClock(W, s) {
 		if (el) { el.textContent = clockText(W); el.classList.toggle('low', left > 0 && left <= 300); el.classList.toggle('over', left <= 0); }
 		if (left <= 0 && !W.warned) {
 			W.warned = true;
-			toast("Time's up! You can still hand in, but it won't earn runs or count for your partnership.", 'error');
+			toast(W.extra ? "Time's up! Hand in when you're ready." : "Time's up! You can still hand in, but it won't earn runs or count for your partnership.", 'error');
 		}
 	}, 1000);
 }
@@ -52,7 +52,7 @@ export function confirmHandIn() {
 	const { W } = ctx;
 	const c = counts(W);
 	const blank = W.qs.length - c.answered;
-	const over = W.deadline && W.deadline < Date.now();
+	const over = !W.extra && W.deadline && W.deadline < Date.now(); // extra practice has no runs to lose
 	const o = document.createElement('div');
 	o.className = 'overlay';
 	o.innerHTML = `<div class="result"><h2>Hand in the worksheet?</h2>
@@ -70,7 +70,7 @@ export function confirmHandIn() {
 			o.remove();
 			clearInterval(W.tick);
 			ctx.W = null;
-			sheetReview(r, W.qs);
+			(r.extra ? extraReview : sheetReview)(r, W.qs);
 		} catch (e) { toast(e.message, 'error'); o.remove(); }
 	};
 }

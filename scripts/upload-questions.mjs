@@ -1,4 +1,5 @@
-// Uploads bank questions to a running Brickfield Cup site through POST /api/parent/questions/import.
+// Uploads bank questions to a running Brickfield Cup site through POST /api/parent/questions/import, then any twins
+// (k "twin") through POST /api/parent/questions/twins, which links each one to its original by the prompt in "of".
 // Questions already there (same kind, week and prompt) are skipped by the server, so re-running is safe.
 // usage: PARENT_PIN=xxxx node scripts/upload-questions.mjs BASE_URL FILE.json [--week N] [--dry-run]
 //   e.g. PARENT_PIN=9999 node scripts/upload-questions.mjs http://localhost:8788 data/questions.json --week 4
@@ -31,14 +32,30 @@ const call = async (method, path, body) => {
 };
 try {
 	await call('POST', '/login', { role: 'parent', pin });
+	const isTwin = (q) => (q.k ?? q.kind) === 'twin';
+	const bank = qs.filter((q) => !isTwin(q));
+	const twins = qs.filter(isTwin);
 	let imported = 0;
 	let skipped = 0;
-	for (let i = 0; i < qs.length; i += 40) { // small batches keep each request short on the free tier
-		const r = await call('POST', '/parent/questions/import', { questions: qs.slice(i, i + 40) });
+	for (let i = 0; i < bank.length; i += 40) { // small batches keep each request short on the free tier
+		const r = await call('POST', '/parent/questions/import', { questions: bank.slice(i, i + 40) });
 		imported += r.imported;
 		skipped += r.skipped ?? 0;
 	}
-	console.log(`imported ${imported}, skipped ${skipped} already in the bank`);
+	if (bank.length) console.log(`imported ${imported}, skipped ${skipped} already in the bank`);
+	if (twins.length) { // after the bank, so each twin's original is there to link to
+		const t = { imported: 0, linked: 0, skipped: 0, missing: [] };
+		for (let i = 0; i < twins.length; i += 20) {
+			const r = await call('POST', '/parent/questions/twins', { twins: twins.slice(i, i + 20) });
+			['imported', 'linked', 'skipped'].forEach((k) => { t[k] += r[k] ?? 0; });
+			t.missing.push(...(r.missing || []).map((m) => ({ ...m, index: m.index + i })));
+		}
+		console.log(`twins: imported ${t.imported}, linked ${t.linked}, skipped ${t.skipped} already there`);
+		if (t.missing.length) {
+			t.missing.forEach((m) => console.error(`twin ${m.index} ("${twins[m.index].q}"): ${m.why}`));
+			process.exit(1);
+		}
+	}
 } catch (e) {
 	console.error(e.message);
 	process.exit(1);

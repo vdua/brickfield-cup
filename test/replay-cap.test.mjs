@@ -102,4 +102,19 @@ rev = await handIn(4, 'Hidden');
 assert.equal(rev[0].answer, '4', 'hidden: a right answer is still echoed');
 assert.equal(rev[0].method, undefined);
 assert.deepEqual([rev[1].correct, rev[1].answer, rev[1].method], [false, undefined, undefined], 'hidden: no answer or method for a miss');
+
+// so does the review of an extra practice worksheet
+async function handInExtra(title) {
+	const w = (await call('parent', 'POST', '/api/parent/worksheets', { title, set_date: today, week: 5, extra: true, questions })).data;
+	const st = (await call('kid', 'POST', '/api/session/start', { worksheet_id: w.id, mode: 'screen' })).data;
+	const [q1, q2] = st.questions;
+	const res = await call('kid', 'POST', `/api/worksheets/${w.id}/submit`, { session_id: st.session.id, answers: { [q1.id]: '4', [q2.id]: '9' } });
+	assert.equal(res.status, 200, res.data.error);
+	return res.data.review;
+}
+rev = await handInExtra('Extra hidden');
+assert.deepEqual([rev[1].answer, rev[1].method], [undefined, undefined], 'hidden: extra review gives no answer or method for a miss');
+await call('parent', 'POST', '/api/parent/settings', { show_solutions: '1' });
+rev = await handInExtra('Extra shown');
+assert.deepEqual([rev[1].answer, rev[1].method], ['7', 'Take three away'], 'shown: extra review gives both');
 console.log('ALL REPLAY CAP AND SOLUTION TESTS PASSED');

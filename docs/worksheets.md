@@ -39,6 +39,15 @@ Every worksheet has a `week` (1 to 19, required; 400 otherwise) and is that week
 - **Hand in:** `POST /api/worksheets/:id/submit` with `{ session_id, answers: { "<question_id>": "1", "<question_id>": "" } }`. Blank = skipped. It marks everything together, pays runs and the daily bonus, awards badges, deletes the draft and returns the review plus `totals` and the stadium stage before and after. Duration is the time since the session started (capped at 240 minutes). Without `session_id` it creates a `paper` session from the typed `minutes` (kept for the skill and the API).
 - **One attempt only:** a worksheet can be handed in once. A second submit or a new start returns 409. To run a sheet again the parent uploads it again; wrong and skipped answers come back through Replay.
 
+## Extra worksheets (extra practice)
+An extra worksheet is practice outside the weekly plan: `worksheets.extra = 1`. Create one with `"extra": true` in `POST /api/parent/worksheets` (the dashboard's Add worksheet form has an **Extra practice** box). `week` is still required and tags the topic.
+
+- **Never a Match.** The Match slot, `contentByWeek` and the week's potential ignore extras, so an extra never replaces or creates a week's Match.
+- **Any day, on screen or on paper.** `POST /api/session/start` with `{ worksheet_id, mode: "screen" | "paper" }` opens a sitting (`slot` NULL, `sessions.extra = 1`, `source` app or paper by the kid's choice), rest days included. Starting again resumes the open sitting with its clock, draft and mode. Paper means: print the sheet from the app (`#print/<id>`, a printable page built from the questions; an uploaded PDF also works) and fill in the answer grid.
+- **Counts for nothing.** Hand-in (`POST /api/worksheets/:id/submit`, same body) marks everything and returns only `{ extra: true, score, total, wrong, skipped, review }`. Runs and wickets are stored as 0, and `extra = 1` sessions are left out of totals, played days, the streak, byes, all outs, badges and recent innings. Wrong and skipped answers still come back in Replay. `time_limit_min` is a guide only (late changes nothing).
+- **Once only**, like any worksheet. Typed paper hand-in without a sitting (`minutes`) also works.
+- Kid UI: an **Extra practice** panel on home under the week's missions (only while one is open), and an Extra practice section at the top of the Worksheets page. Code: `lib/api/extra-sheets.js`, `public/js/kid/extras.js`, `public/js/kid/extras-list.js`. Migration: `migrations/2026-12-extra-worksheets.sql`.
+
 ## What is recorded
 - `attempts.skipped = 1` for blank answers and for questions never reached when an innings finishes.
 - `sessions.source` is `app` or `paper`; paper time comes from the `minutes` the kid enters and counts like app time.

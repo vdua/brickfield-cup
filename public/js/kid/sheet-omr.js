@@ -24,9 +24,9 @@ const summary = (W) => {
 export function omr() {
 	const { W } = ctx;
 	W.i = -1;
-	app.innerHTML = `<div class="pitch"><div class="innbar"><div><small>Match · Answer grid</small><span class="led big" id="tally">${W.qs.filter((q) => filled(W, q)).length}/${W.qs.length}</span></div>
+	app.innerHTML = `<div class="pitch"><div class="innbar"><div><small>${W.label} · Answer grid</small><span class="led big" id="tally">${W.qs.filter((q) => filled(W, q)).length}/${W.qs.length}</span></div>
     <span class="sheetclock" id="clock">${clockText(W)}</span>
-    <a class="quit" href="${W.pdf}" target="_blank" rel="noopener">Open the PDF</a>
+    <a class="quit" href="${W.pdf}" target="_blank" rel="noopener">${W.pdfText}</a>
     <button class="quit" type="button" id="leave">Save and leave</button></div>
     <div class="qcard omr"><p class="sub">${summary(W)}. Leave a row empty to skip it.</p>
       <div class="omrgrid">${W.qs.map((q, i) => rowHtml(W, q, i)).join('')}</div>
@@ -51,7 +51,7 @@ export function omr() {
 	app.querySelector('#hand').onclick = confirmHandIn;
 	app.querySelector('#leave').onclick = async () => {
 		await saveDraft(); clearInterval(W.tick); ctx.W = null;
-		toast('Saved. The clock keeps running. Start the Match again to carry on.', 'ok');
+		toast(W.extra ? 'Saved. Open it again from Extra practice to carry on.' : 'Saved. The clock keeps running. Start the Match again to carry on.', 'ok');
 		window.location.hash = 'home';
 	};
 }

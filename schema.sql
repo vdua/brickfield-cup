@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS worksheets (
   mode       TEXT    NOT NULL DEFAULT 'screen',   -- screen: played on screen | paper: printed, answers entered in the OMR grid
   time_limit_min INTEGER,                         -- NULL: no clock; otherwise hand in within this many minutes of starting
   runs_table TEXT,                                -- JSON { "1":2, "2":4, "3":6 } runs per correct answer by difficulty; NULL: use the global table
+  extra      INTEGER NOT NULL DEFAULT 0,          -- 1: extra practice, played any time on screen or paper; not a Match, counts for nothing
   created_at TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_w_date ON worksheets(set_date, active);
@@ -66,6 +67,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   source       TEXT    NOT NULL DEFAULT 'app',    -- app | paper (answers entered from an OMR sheet)
   worksheet_id INTEGER,
   late         INTEGER NOT NULL DEFAULT 0, -- worksheet handed in after its time limit: no runs, no badges, not a streak day
+  extra        INTEGER NOT NULL DEFAULT 0, -- 1: an extra worksheet sitting; left out of runs, wickets, streak, byes and badges
   slot         TEXT                       -- weekly mission slot this session completes (see week_slots), NULL for extras
 );
 CREATE INDEX IF NOT EXISTS idx_s_week ON sessions(week, kind);
