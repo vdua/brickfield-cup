@@ -12,6 +12,19 @@ const LINK = {
 	owed: () => '<a href="#calendar">See the calendar</a>',
 };
 
+// Today's weekly rest day: a button to cancel it (only shown on that day), and once cancelled, a button to bring it back.
+function restHtml(d) {
+	const r = d.rest;
+	if (!r || !r.restDay) return '';
+	if (!r.cancelled) {
+		return `<div class="rest-today"><p class="sub">Today is his weekly rest day, so he can't play. Cancel it to make today a normal day.</p>
+      <button class="btn sm" type="button" data-rest="cancel">Cancel rest day</button></div>`;
+	}
+	const none = d.missions.length ? '' : ' Nothing is scheduled for today, so a missed day won\'t break his streak. To give him a mission, <a href="#plan/0">move one to today</a>.';
+	return `<div class="rest-today"><p class="sub">You cancelled today's rest day, so today is a normal day: he can play today's missions and catch up on missed ones.${none}</p>
+    <button class="btn sm light" type="button" data-rest="restore">Bring back the rest day</button></div>`;
+}
+
 export function dueTodayHtml({ dueToday: d }) {
 	const rows = d.missions.map((m) => {
 		const [text, cls] = STATUS[m.status] || [m.status, ''];
@@ -20,6 +33,7 @@ export function dueTodayHtml({ dueToday: d }) {
 	const warns = d.warnings.map((w) => `<li>${esc(w.text)} ${LINK[w.type](w)}.</li>`).join('');
 	return `<section class="card due-today${d.warnings.length ? ' alert' : ''}">
     <h2>Due today</h2>
+    ${restHtml(d)}
     ${rows ? `<ul class="due-list">${rows}</ul>` : '<p class="sub">Nothing scheduled for today.</p>'}
     ${warns ? `<ul class="due-warn">${warns}</ul>` : '<p class="sub" style="margin:0">Nothing needs you before he plays.</p>'}
   </section>`;

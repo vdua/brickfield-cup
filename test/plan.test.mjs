@@ -50,7 +50,7 @@ await call('parent', 'POST', '/api/parent/settings', { rest_days: '' }); // no w
 	assert.equal(m.find((x) => x.slot === 'nets4').status, 'locked');
 	assert.ok(m.every((x) => x.week === 7));
 	// moved beyond 7 days it is hidden; moved to yesterday it is a catch-up
-	await pub7({ over: addDay(t0, 20), toss: addDay(t0, 12), match: addDay(t0, 12) });
+	await pub7({ over: addDay(t0, 600), toss: addDay(t0, 590), match: addDay(t0, 590) }); // far past every plan week's dates, so it never lands inside week 8
 	assert.ok(!(await missions()).some((x) => x.slot === 'over'), 'beyond the 7-day window');
 	await pub7({ nets1: addDay(t0, -3) });
 	assert.equal((await missions()).find((x) => x.slot === 'nets1').status, 'missed');

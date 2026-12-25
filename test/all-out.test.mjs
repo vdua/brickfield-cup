@@ -15,6 +15,7 @@ async function call(who, method, path, body) {
 }
 await call('kid', 'POST', '/api/login', { role: 'kid', pin: '1234' });
 await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' });
+await call('parent', 'POST', '/api/parent/settings', { rest_days: '' }); // no weekly rest day, so the result does not depend on the weekday the test runs
 const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 const state = async () => (await call('kid', 'GET', '/api/state')).data;
 const paper = async (week, n) => { // a paper worksheet of n questions handed in with nothing answered: n wickets

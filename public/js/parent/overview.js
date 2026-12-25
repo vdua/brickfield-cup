@@ -1,6 +1,6 @@
 // Overview: the page draws at once with a spinner in every tile, then each tile fills in as its own part
 // (/api/parent/overview/<part>) arrives, so one slow part never holds back the rest.
-import { api, esc } from '/js/common.js';
+import { api, esc, toast } from '/js/common.js';
 import { renderGuides } from './guides.js';
 import { main, ctx, renderTabs } from './state.js';
 import {
@@ -48,7 +48,17 @@ export async function overview() {
 	const putKpi = (id, k) => { const el = put(`k-${id}`, kpiHtml(k)); if (el) el.className = `kpi${k.alert ? ' alert' : ''}`; };
 
 	const paint = {
-		today: (d) => put('today', dueTodayHtml(d)),
+		today(d) {
+			const el = put('today', dueTodayHtml(d));
+			el?.querySelectorAll('[data-rest]').forEach((b) => b.addEventListener('click', async () => {
+				b.disabled = true;
+				try {
+					await api('/parent/rest-today/cancel', { method: b.dataset.rest === 'cancel' ? 'POST' : 'DELETE' });
+					toast(b.dataset.rest === 'cancel' ? 'Rest day cancelled: today is a normal day' : 'Rest day is back', 'ok');
+					paint.today(await api('/parent/overview/today'));
+				} catch (err) { toast(err.message, 'error'); b.disabled = false; }
+			}));
+		},
 		core(core) {
 			ctx.OV = core;
 			ctx.pending = core.pendingRewards.length;

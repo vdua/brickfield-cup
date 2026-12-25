@@ -15,6 +15,7 @@ async function call(who, method, path, body) {
 }
 await call('kid', 'POST', '/api/login', { role: 'kid', pin: '1234' });
 await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' });
+await call('parent', 'POST', '/api/parent/settings', { rest_days: '' }); // no weekly rest day, so the result does not depend on the weekday the test runs
 const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 const questions = [{ q: '2+2?', a: '4', t: 'Add', d: 1 }, { q: '10-3?', a: '7', t: 'Sub', d: 1 }];
 const upload = (extra) => call('parent', 'POST', '/api/parent/worksheets', {
