@@ -48,6 +48,12 @@ module.exports = {
 			},
 		},
 		{
+			// Service worker: `self` is the worker scope, not window.self
+			files: ['public/sw.js'],
+			env: { browser: false, serviceworker: true },
+			rules: { 'no-restricted-globals': 'off' },
+		},
+		{
 			// Node-side tooling and tests
 			files: ['scripts/**/*.{js,mjs}', 'test/**/*.{js,mjs}', 'playwright.config.js'],
 			env: { node: true },

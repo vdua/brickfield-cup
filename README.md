@@ -63,6 +63,10 @@ Open the `https://brickfield-cup.pages.dev` URL that it prints. Log in as Parent
 ### Custom domain (optional)
 Cloudflare dashboard → your Pages project → Custom domains. For example, `cup.yourdomain.in`.
 
+## Android app
+
+Open the live site in Chrome on an Android phone and tap **Install the app on this phone** (or Chrome menu → Install app). It installs as a normal app with its own icon. Details: [docs/android-app.md](docs/android-app.md).
+
 ## Run it locally
 
 ```bash
