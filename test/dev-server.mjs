@@ -48,6 +48,7 @@ const TYPES = {
 	'.css': 'text/css',
 	'.js': 'text/javascript',
 	'.png': 'image/png',
+	'.webmanifest': 'application/manifest+json',
 	'.jpg': 'image/jpeg',
 	'.webp': 'image/webp',
 	'.svg': 'image/svg+xml',

@@ -38,6 +38,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .login h1 { font-weight: 800; font-size: clamp(30px, 4vw, 40px); line-height: 1.1; letter-spacing: -.01em; margin: 0 0 6px; color: var(--board); text-wrap: balance; }
 .login .lead { margin: 0 0 22px; color: var(--muted); font-size: 18px; }
 .login .swap { display: inline-block; margin-top: 6px; color: var(--muted); font-size: 14px; }
+.login .install { display: block; width: 100%; margin: 14px 0 4px; }
+.login .install[hidden] { display: none; }
 .pinbox { display: flex; gap: 12px; justify-content: center; margin: 8px 0 16px; }
 .pinbox span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink); }
 .pinbox span.on { background: var(--ink); }
