@@ -41,7 +41,7 @@ assert.equal(e.misses, 2);
 assert.deepEqual([e.first_missed_at, e.last_missed_at], [m1.at, m2.at]);
 assert.deepEqual(e.mistakes.sort(), ['careless', 'method']);
 assert.deepEqual([e.given, e.mistake], ['6', 'method'], 'the latest miss is shown');
-assert.deepEqual([e.fixed, e.fixed_at, e.fixed_by_twin], [true, fx.at, false]);
+assert.deepEqual([e.fixed, e.fixed_at, e.fixed_with], [true, fx.at, null]);
 assert.deepEqual(e.tries.map((t) => [t.at, t.correct, t.kind, t.session_id]), [[m1.at, false, 'practice', m1.s], [m2.at, false, 'revision', m2.s], [fx.at, true, 'revision', fx.s]]);
 assert.equal((await errs()).filter((x) => x.qid === solo).length, 1, 'repeated misses on one question are one entry');
 
@@ -54,12 +54,15 @@ e = (await errs()).find((x) => x.qid === orig);
 assert.equal(e.fixed, false, 'right on the same version again does not fix it while a twin exists');
 const tfix = answer('revision', tw, '1', true);
 e = (await errs()).find((x) => x.qid === orig);
-assert.deepEqual([e.fixed, e.fixed_at, e.fixed_by_twin], [true, tfix.at, true]);
+assert.deepEqual([e.fixed, e.fixed_at, e.fixed_with], [true, tfix.at, 'twin']);
 assert.equal(e.tries.at(-1).twin, true);
 answer('revision', tw, '3', false, 'guess');
 e = (await errs()).find((x) => x.prompt === 'orig twin');
 assert.ok(e && !e.fixed && e.misses === 2, 'a later miss on the twin reopens the family, shown as the twin');
 assert.equal((await errs()).filter((x) => x.qid === orig).length, 0, 'still one entry for the family');
+const ofix = answer('practice', orig, '1', true);
+e = (await errs()).find((x) => x.prompt === 'orig twin');
+assert.deepEqual([e.fixed, e.fixed_at, e.fixed_with], [true, ofix.at, 'original'], 'the original fixes a missed twin');
 
 // multiple choice shows the option text; newest miss comes first; a blank is a blank
 const mc = addQ('pick one', null, JSON.stringify(['seven', 'eight']), '1');

@@ -20,7 +20,7 @@ function card(r) {
 		? `Missed on <b>${fmtWhen(r.last_missed_at)}</b>${first ? ` in ${where(first)}` : ''}`
 		: `Missed ${r.misses} times · last on <b>${fmtWhen(r.last_missed_at)}</b> · first on ${fmtWhen(r.first_missed_at)}`;
 	const status = r.fixed
-		? `<span class="pill good">Fixed ${fmtWhen(r.fixed_at)}${r.fixed_by_twin ? ' (with a twin)' : ''}</span>`
+		? `<span class="pill good">Fixed ${fmtWhen(r.fixed_at)}${r.fixed_with ? ` (with ${r.fixed_with === 'twin' ? 'a twin' : 'the original'})` : ''}</span>`
 		: '<span class="pill bad">Not fixed yet</span>';
 	const trail = r.tries.length > 1
 		? `<div class="tries-h">Every try${r.more_tries ? ` (newest ${r.tries.length} of ${r.tries.length + r.more_tries})` : ''}:</div><ol class="tries">${r.tries.map(tryChip).join('')}</ol>`
