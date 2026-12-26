@@ -2,12 +2,19 @@
 
 export async function api(path, opts = {}) {
 	const method = opts.method || (opts.body !== undefined ? 'POST' : 'GET');
-	const r = await fetch(`/api${path}`, {
-		method,
-		credentials: 'same-origin',
-		headers: { 'content-type': 'application/json' },
-		body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-	});
+	let r;
+	try {
+		r = await fetch(`/api${path}`, {
+			method,
+			credentials: 'same-origin',
+			headers: { 'content-type': 'application/json' },
+			body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+		});
+	} catch (e) { // no connection (the kid app then plays from its offline pack where it can)
+		const err = new Error("You're offline. Check the internet and try again.");
+		err.offline = true;
+		throw err;
+	}
 	const data = await r.json().catch(() => ({}));
 	if (r.status === 401 && !opts.noRedirect) {
 		window.location.href = window.location.pathname.startsWith('/parent') ? '/parent-login' : '/';
