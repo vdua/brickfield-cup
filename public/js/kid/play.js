@@ -2,6 +2,7 @@ import { api, esc, toast, hydrateAssets, sfx, confetti, logEvent, fmtDur } from 
 import { stadiumSVG, coachSVG, badgeSVG } from '/js/art.js';
 import { app, ctx, KIND, PACE } from './state.js';
 import { renderBar } from './home.js';
+import { startInnings, sendAnswer, tagMistake, finishInnings } from './offline-play.js';
 
 // ---------- innings ----------
 export async function play(kind, slot = '', week = 0) {
@@ -9,11 +10,12 @@ export async function play(kind, slot = '', week = 0) {
 	const my = ctx.nav;
 	app.innerHTML = `<div class="pitch"><div class="loading">Walking out to bat…</div></div>`;
 	let d;
-	try { d = await api('/session/start', { body: { kind, slot, week } }); } catch (e) { toast(e.message, 'error'); window.location.hash = 'home'; return; }
+	try { d = await startInnings(kind, slot, week); } catch (e) { toast(e.message, 'error'); window.location.hash = 'home'; return; }
 	if (my !== ctx.nav) return;
 	const prior = d.prior || []; // balls already played in a retired innings are final
 	ctx.I = {
 		id: d.session.id,
+		offline: !!d.session.offline,
 		kind: d.session.kind,
 		qs: d.questions,
 		prior,
@@ -28,7 +30,7 @@ export async function play(kind, slot = '', week = 0) {
 		checked: false,
 		timer: null,
 	};
-	if (!ctx.S) { try { ctx.S = await api('/state'); renderBar(); } catch (e) { /* the bar stays empty until home loads */ } }
+	if (!ctx.S && !ctx.I.offline) { try { ctx.S = await api('/state'); renderBar(); } catch (e) { /* the bar stays empty until home loads */ } }
 	if (!d.questions.length) { // every ball was already played, only the finish was missed
 		await finish(false);
 		return;
@@ -116,7 +118,7 @@ export async function submit(q, given) {
 	setDisabled(true);
 	let r;
 	try {
-		r = await api(`/session/${ctx.I.id}/answer`, { body: { question_id: q.id, given, time_ms: timeMs } });
+		r = await sendAnswer(ctx.I, q.id, given, timeMs);
 	} catch (e) {
 		toast(e.message, 'error');
 		setDisabled(false);
@@ -164,7 +166,7 @@ export async function submit(q, given) {
 		}
 		o.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', async () => {
 			o.querySelectorAll('button').forEach((x) => { x.disabled = true; });
-			await api(`/attempt/${r.attempt_id}/mistake`, { body: { type: b.dataset.m } }).catch(() => {});
+			await tagMistake(ctx.I, r.attempt_id, b.dataset.m).catch(() => {});
 			o.remove(); advance();
 		}));
 	}
@@ -181,7 +183,7 @@ export function confirmQuit() {
     <div class="why"><button class="brick green" type="button" id="stay">Keep batting</button><button class="brick ghost" type="button" id="leave">Retire</button></div></div>`;
 	document.body.appendChild(o);
 	o.querySelector('#stay').onclick = () => o.remove();
-	o.querySelector('#leave').onclick = () => { o.remove(); logEvent('session_quit', `after ${ctx.I.res.filter(Boolean).length} balls`, ctx.I.id); retire(); };
+	o.querySelector('#leave').onclick = () => { o.remove(); logEvent('session_quit', `after ${ctx.I.res.filter(Boolean).length} balls`, ctx.I.offline ? null : ctx.I.id); retire(); };
 }
 
 // Retiring leaves the innings unfinished: the mission is not done. Starting it again resumes with the balls not yet played.
@@ -197,7 +199,7 @@ export async function finish(quit) {
 	if (ctx.I.hiddenAt) { ctx.I.away += (Date.now() - ctx.I.hiddenAt) / 1000; ctx.I.hiddenAt = null; }
 	app.innerHTML = `<div class="pitch"><div class="loading">Walking back to the pavilion…</div></div>`;
 	let f;
-	try { f = await api(`/session/${ctx.I.id}/finish`, { body: { away_s: Math.round(ctx.I.away), away_count: ctx.I.awayCount } }); } catch (e) { toast(e.message, 'error'); window.location.hash = 'home'; return; }
+	try { f = await finishInnings(ctx.I, { away_s: Math.round(ctx.I.away), away_count: ctx.I.awayCount }); } catch (e) { toast(e.message, 'error'); window.location.hash = 'home'; return; }
 	const played = [...ctx.I.prior, ...ctx.I.res.filter(Boolean)];
 	const s = f.session; const
 		faced = played.length;
@@ -225,7 +227,7 @@ export async function finish(quit) {
       <div class="art" data-asset="/assets/stadium-${f.stageAfter}.webp" style="border-radius:14px;overflow:hidden">${stadiumSVG(f.stageAfter, f.totals.runs)}</div></div>` : ''}
     <div class="panel" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between">
       <div><b>${verdict}</b><br>
-      <span class="sub">${f.bonus?.runs ? `+${f.bonus.runs} regularity run${f.bonus.runs === 1 ? '' : 's'} for showing up. ` : ''}${f.allOut?.outs ? `ALL OUT${f.allOut.outs > 1 ? ` x${f.allOut.outs}` : ''}: -${f.allOut.runs} runs. ` : ''}Total runs now: ${f.totals.runs}</span></div>
+      <span class="sub">${f.offline ? 'Saved on this phone. Your runs, byes and badges count as soon as you are back online. ' : ''}${f.bonus?.runs ? `+${f.bonus.runs} regularity run${f.bonus.runs === 1 ? '' : 's'} for showing up. ` : ''}${f.allOut?.outs ? `ALL OUT${f.allOut.outs > 1 ? ` x${f.allOut.outs}` : ''}: -${f.allOut.runs} runs. ` : ''}${f.offline ? '' : `Total runs now: ${f.totals.runs}`}</span></div>
       <div style="display:flex;gap:12px;flex-wrap:wrap">${kind === 'revision' && f.replayLeft !== 0 ? `<button class="brick blue" type="button" id="again">Bat again</button>` : ''}
       <button class="brick green" type="button" id="pav">Back to the pavilion</button></div>
     </div></div></div>`;

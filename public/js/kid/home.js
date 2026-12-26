@@ -3,6 +3,8 @@ import { stadiumSVG, coachSVG, badgeSVG } from '/js/art.js';
 import { app, bar, ctx, KIND, TASK_COLORS, TIPS } from './state.js';
 import { groupMissions } from './mission-groups.js';
 import { extrasHtml } from './extras-list.js';
+import { store, syncNow, refreshPack } from './offline-store.js';
+import { offlineHome } from './offline-home.js';
 
 // ---------- top scoreboard ----------
 export function renderBar() {
@@ -108,8 +110,14 @@ export async function home() {
 	ctx.I = null;
 	ctx.nav += 1;
 	const my = ctx.nav;
-	try { ctx.S = await api('/state'); } catch (e) { app.innerHTML = `<div class="loading" style="color:var(--ink)">${esc(e.message)}</div>`; return; }
+	try { ctx.S = await api('/state'); } catch (e) {
+		if (my !== ctx.nav) return;
+		if (e.offline && store.pack) { offlineHome({ renderBar }); return; } // no connection: play from the downloaded pack
+		app.innerHTML = `<div class="loading" style="color:var(--ink)">${esc(e.message)}</div>`; return;
+	}
 	if (my !== ctx.nav) return;
+	ctx.offline = false;
+	store.state = ctx.S;
 	renderBar();
 	const st = ctx.S.stadium; const cur = st.stages[st.stage]; const
 		{ next } = st;
@@ -223,4 +231,17 @@ export async function home() {
 		const x = ctx.S.badges.find((y) => y.code === b.dataset.badge);
 		toast(`${x.name}: ${x.desc}${x.earned_at ? ' · Won!' : ''}`);
 	}));
+	backgroundSync(my);
+}
+
+// Online: send anything played offline, then download a fresh pack for the next offline spell.
+async function backgroundSync(my) {
+	try {
+		const r = await syncNow();
+		await refreshPack();
+		if (r?.sent && my === ctx.nav) {
+			toast(`${r.sent} innings played offline ${r.sent === 1 ? 'is' : 'are'} now in your score.`, 'ok');
+			home();
+		}
+	} catch (e) { /* no connection or not ready yet: tried again next time home opens */ }
 }
