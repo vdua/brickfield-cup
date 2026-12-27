@@ -60,6 +60,8 @@ tr.now td { background: #fff9db; } tr.future td { color: #adb5bd; }
 .err { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .err .q { font-weight: 600; } .err .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
 .err .when { font-size: 14px; }
+.err > summary { display: grid; gap: 4px; cursor: pointer; list-style: none; } .err > summary::-webkit-details-marker { display: none; }
+.err[open] > summary { margin-bottom: 6px; } .err .how { font-size: 14px; }
 .err .tries-h { font-size: 13px; color: var(--muted); }
 .err .tries { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .err .try { display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: 12.5px; text-decoration: none; border: 1px solid var(--line); }

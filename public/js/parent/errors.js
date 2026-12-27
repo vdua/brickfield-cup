@@ -25,17 +25,18 @@ function card(r) {
 	const trail = r.tries.length > 1
 		? `<div class="tries-h">Every try${r.more_tries ? ` (newest ${r.tries.length} of ${r.tries.length + r.more_tries})` : ''}:</div><ol class="tries">${r.tries.map(tryChip).join('')}</ol>`
 		: '';
-	return `<div class="err"><div class="q">${esc(r.prompt)}</div>
+	const body = `<div class="meta"><span>Answer <b>${esc(r.answer)}</b></span>${r.mistakes.map(reason).join('')}<span>${esc(r.topic)}</span>${status}</div>
+    ${r.method ? `<div class="how">How: ${esc(r.method)}</div>` : ''}${trail}`;
+	return `<details class="err"><summary><div class="q">${esc(r.prompt)}</div>
     <div class="when">${when}</div>
-    <div class="meta">${r.mistakes.map(reason).join('')}<span>${esc(r.topic)}</span><span>He ${said(r.given, r.skipped)}, answer <b>${esc(r.answer)}</b></span>${status}</div>
-    ${trail}${r.method ? `<div style="font-size:14px">How: ${esc(r.method)}</div>` : ''}</div>`;
+    <div class="said">He ${said(r.given, r.skipped)}</div></summary>${body}</details>`;
 }
 
 export async function errors() {
 	renderTabs('errors');
 	const rows = await api('/parent/errors');
 	const topics = [...new Set(rows.map((r) => r.topic))].sort();
-	main.innerHTML = `<section class="card"><h2>Error notebook</h2><p class="sub">Every question he got wrong, with when he missed it and each try since (India time; tap a try to open its session). “Fixed” means he later got it, or a twin of it, right. Use it for weekend review.</p>
+	main.innerHTML = `<section class="card"><h2>Error notebook</h2><p class="sub">Every question he got wrong, with when and what he answered. Tap a card for the answer, working and each try since (India time; tap a try to open its session). “Fixed” means he later got it, or a twin of it, right. Use it for weekend review.</p>
     <div class="filters">
       <select id="fm" aria-label="Reason"><option value="">All reasons</option>${Object.entries(MISTAKE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       <select id="ft" aria-label="Topic"><option value="">All topics</option>${topics.map((t) => `<option>${esc(t)}</option>`).join('')}</select>
