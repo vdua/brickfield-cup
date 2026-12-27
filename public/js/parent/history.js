@@ -55,28 +55,3 @@ async function sessionDetail(id) {
   ${d.events.length ? `<details style="margin-top:12px"><summary>Session events (${d.events.length})</summary>${d.events.map((e) => `<div class="tl"><time>${istDate(e.created_at).toISOString().slice(11, 19)}</time><span>${esc((EVT[e.type] || ((x) => `${e.type} ${x}`))(e.detail || ''))}</span></div>`).join('')}</details>` : ''}
   </section>`;
 }
-
-// ---------------- error notebook ----------------
-export async function errors() {
-	renderTabs('errors');
-	const rows = await api('/parent/errors');
-	const topics = [...new Set(rows.map((r) => r.topic))].sort();
-	main.innerHTML = `<section class="card"><h2>Error notebook</h2><p class="sub">Every wrong answer, with his reason. “Fixed” means he later got the same question right. Use it for weekend review.</p>
-    <div class="filters">
-      <select id="fm" aria-label="Reason"><option value="">All reasons</option>${Object.entries(MISTAKE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-      <select id="ft" aria-label="Topic"><option value="">All topics</option>${topics.map((t) => `<option>${esc(t)}</option>`).join('')}</select>
-      <select id="ff" aria-label="Status"><option value="open">Not fixed yet</option><option value="">All</option><option value="fixed">Fixed</option></select>
-      <button class="btn light" type="button" onclick="window.print()">Print</button>
-    </div><div id="elist"></div></section>`;
-	const draw = () => {
-		const m = main.querySelector('#fm').value; const t = main.querySelector('#ft').value; const
-			f = main.querySelector('#ff').value;
-		const list = rows.filter((r) => (!m || (r.mistake || 'untagged') === m) && (!t || r.topic === t) && (!f || (f === 'fixed' ? r.fixed : !r.fixed)));
-		main.querySelector('#elist').innerHTML = list.map((r) => `<div class="err"><div class="q">${esc(r.prompt)}</div>
-      <div class="meta"><span class="pill ${r.mistake || 'untagged'}">${MISTAKE[r.mistake || 'untagged']}</span><span>${esc(r.topic)}</span><span>He said <b>${esc(r.options ? JSON.parse(r.options)[Number(r.given)] ?? r.given : r.given)}</b>, answer <b>${esc(r.answer)}</b></span>
-      <span>${fmtDur(r.time_ms / 1000)}</span><span>${fmtWhen(r.created_at)}</span>${r.fixed ? '<span class="pill good">Fixed</span>' : ''}</div>
-      ${r.method ? `<div style="font-size:14px">How: ${esc(r.method)}</div>` : ''}</div>`).join('') || `<p class="empty">Nothing here.</p>`;
-	};
-	main.querySelectorAll('.filters select').forEach((s) => s.addEventListener('change', draw));
-	draw();
-}
