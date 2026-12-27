@@ -15,6 +15,7 @@ Docs live behind [docs/catalog.md](docs/catalog.md). Check it before searching t
 - Test: `npm test` (end-to-end API tests against Node's built-in SQLite via `test/dev-server.mjs`). Run before finishing any change to `lib/` or `functions/`.
 - Dev (real Workers runtime): `cp .dev.vars.example .dev.vars`, init local D1 with `npm run db:init:local`, then `npm run dev` (http://localhost:8788).
 - Dev (no wrangler): `npm run dev:node` (kid PIN 1234, parent PIN 9999); `node test/demo-data.mjs` fills it with fake play.
+- **Always verify UI changes in a real browser.** For any change under `public/` (or anything the user sees), start `npm run dev:node`, open the page in the browser (chrome-devtools or safari-devtools MCP), exercise the changed flow, and check the console for errors. Passing tests and lint are not enough. If you can't open a browser, say so explicitly instead of claiming it works.
 - Lint: `npm run lint`, `npm run lint:fix` (airbnb-base + Cloudflare style, see `.eslintrc.cjs`).
 - Never run `db:init:remote` or `deploy` unless asked; they touch production.
 
