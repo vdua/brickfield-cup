@@ -17,6 +17,18 @@
       "topic": "Number patterns and sequences",
       "due": "2026-12-19",
       "file": "week-04.md"
+    },
+    {
+      "week": 5,
+      "topic": "Factors, multiples and divisibility",
+      "due": "2026-12-30",
+      "file": "week-05.md"
+    },
+    {
+      "week": 6,
+      "topic": "Mock 1 + review",
+      "due": "2027-01-02",
+      "file": "week-06.md"
     }
   ]
 }
