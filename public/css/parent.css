@@ -59,6 +59,11 @@ tr.now td { background: #fff9db; } tr.future td { color: #adb5bd; }
 .tl time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .err { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .err .q { font-weight: 600; } .err .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+.err .when { font-size: 14px; }
+.err .tries-h { font-size: 13px; color: var(--muted); }
+.err .tries { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.err .try { display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: 12.5px; text-decoration: none; border: 1px solid var(--line); }
+.err .try.good { background: #ebfbee; color: #2b8a3e; } .err .try.bad { background: #fff5f5; color: #c92a2a; }
 .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .filters select, .filters input, form.qform input, form.qform select, form.qform textarea, .field input, .field textarea { border: 1px solid #ced4da; border-radius: 8px; padding: 8px 10px; min-height: 40px; background: #fff; font-size: 15px; }
 form.qform { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }

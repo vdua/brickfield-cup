@@ -1,7 +1,8 @@
 import { api, esc } from '/js/common.js';
 import { main } from './parent/state.js';
 import { overview } from './parent/overview.js';
-import { activity, sessions, errors } from './parent/history.js';
+import { activity, sessions } from './parent/history.js';
+import { errors } from './parent/errors.js';
 import { plan } from './parent/plan.js';
 import { daily } from './parent/daily.js';
 import { worksheets } from './parent/worksheets.js';
