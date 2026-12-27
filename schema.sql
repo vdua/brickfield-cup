@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   duration_s   INTEGER NOT NULL DEFAULT 0,
   away_s       INTEGER NOT NULL DEFAULT 0,        -- seconds the tab was hidden during the session
   away_count   INTEGER NOT NULL DEFAULT 0,
-  source       TEXT    NOT NULL DEFAULT 'app',    -- app | paper (answers entered from an OMR sheet)
+  source       TEXT    NOT NULL DEFAULT 'app',    -- app | paper (answers entered from an OMR sheet) | offline (played on the phone offline, synced later)
   worksheet_id INTEGER,
   late         INTEGER NOT NULL DEFAULT 0, -- worksheet handed in after its time limit: no runs, no badges, not a streak day
   extra        INTEGER NOT NULL DEFAULT 0, -- 1: an extra worksheet sitting; left out of runs, wickets, streak, byes and badges
@@ -173,3 +173,12 @@ INSERT INTO rewards(title, cost)
   SELECT 'Pick the weekend dinner', 500 WHERE (SELECT COUNT(*) FROM rewards) = 1;
 INSERT INTO rewards(title, cost)
   SELECT 'New brick set', 1500 WHERE (SELECT COUNT(*) FROM rewards) = 2;
+
+-- Innings played offline on the phone and synced back (see lib/api/offline-sync.js): one row per client id, so a
+-- repeated sync never counts an innings twice.
+CREATE TABLE IF NOT EXISTS offline_innings (
+  client_id  TEXT PRIMARY KEY,
+  session_id INTEGER,
+  status     TEXT NOT NULL,   -- pending | saved | practice | rejected
+  created_at TEXT NOT NULL
+);

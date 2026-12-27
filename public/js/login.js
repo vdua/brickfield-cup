@@ -12,7 +12,10 @@ let pin = '';
 
 document.getElementById('scene').innerHTML = stadiumSVG(6, 2026, true);
 hydrateAssets();
-api('/me', { noRedirect: true }).then((r) => { window.location.href = home(r.role); }).catch(() => {});
+api('/me', { noRedirect: true }).then((r) => { window.location.href = home(r.role); }).catch((e) => {
+	// offline with a downloaded pack: the player can still bat (parents need the internet)
+	if (e.offline && role === 'kid' && localStorage.getItem('bc_pack')) window.location.href = '/kid';
+});
 
 document.getElementById('pad').innerHTML = keys.map((k) => `<button class="brick ${k === 'Go' ? 'green' : 'ghost'}" type="button" data-k="${k}" aria-label="${k === '⌫' ? 'Delete' : k}">${k}</button>`).join('');
 

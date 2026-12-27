@@ -261,3 +261,4 @@ body.printing .scorebar { display: none; }
   body { background: #fff !important; }
   .printsheet { padding: 0; }
 }
+.offline-note { border-left: 6px solid var(--orange); }

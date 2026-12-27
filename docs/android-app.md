@@ -14,7 +14,7 @@ Long-press the icon for two shortcuts: **Play** and **Parent dashboard**.
 | File | What it does |
 | --- | --- |
 | `public/manifest.webmanifest` | Name, colours, start page (`/`), icons, shortcuts. Chrome reads it to offer installing. |
-| `public/sw.js` | Service worker. Online, everything comes from the network as before (a deploy shows up straight away). The cache is only a fallback: last-seen pages and art when offline, and `offline.html` for a page never opened. `/api/*` is never cached. |
+| `public/sw.js` | Service worker. Online, everything comes from the network as before (a deploy shows up straight away). The cache is only a fallback: last-seen pages, code and art when offline, and `offline.html` for a page never opened. `/api/*` is never cached; offline play keeps its own data (see offline-play.md). |
 | `public/js/pwa.js` | Loaded on every page: registers the service worker and shows the install button on the two login pages when Chrome offers installing. |
 | `public/icons/` | App icons made from the Coach mascot (`coach.webp`): 192, 512, a maskable 512 for Android's round/squircle icons, an Apple touch icon and the favicon. |
 | `public/_headers` | `sw.js` and the manifest are served with `Cache-Control: no-cache` so updates reach phones quickly. |
@@ -22,6 +22,9 @@ Long-press the icon for two shortcuts: **Play** and **Parent dashboard**.
 Tests: `node test/pwa.test.mjs` (part of `npm test`) checks the manifest, icon sizes, page tags and the service worker's caching rules.
 
 When you change `sw.js` in a way that should drop old cached files, bump `VERSION` at its top.
+
+## Offline
+Once the kid home has opened online, the app keeps working with no internet: see [offline-play.md](offline-play.md).
 
 ## A Play Store listing later (optional)
 Not needed for installing on the family's own devices. If a Play Store listing is ever wanted, the usual route is a Trusted Web Activity built from this manifest (for example with PWABuilder or Bubblewrap). That needs: a Google Play developer account, an Android signing key kept safe, and a `public/.well-known/assetlinks.json` with that key's fingerprint so the app opens without an address bar.
