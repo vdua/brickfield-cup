@@ -1,0 +1,51 @@
+# Deploys the site to the existing Cloudflare Pages project "brickfield-cup"
+# on every push to main (and on demand from the Actions tab).
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   custom token with Account > Cloudflare Pages > Edit
+#   CLOUDFLARE_ACCOUNT_ID  from the Workers & Pages overview page
+#
+# Database changes are NOT run here. Run migrations/ by hand, after a backup,
+# before merging code that needs them.
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer merge waits for the running one to finish.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      # Same as `npm run deploy`: uploads public/ and builds functions/ from the
+      # repo root, with the D1 binding from wrangler.toml. --branch=main makes it
+      # the production deployment at brickfield-cup.pages.dev.
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy public --project-name=brickfield-cup --branch=main
