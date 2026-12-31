@@ -60,6 +60,16 @@ Open the `https://brickfield-cup.pages.dev` URL that it prints. Log in as Parent
 
 > If the D1 binding doesn't show up: Cloudflare dashboard → Workers & Pages → brickfield-cup → Settings → Bindings → add a D1 binding named `DB` pointing to `brickfield-db`, then redeploy.
 
+### Automatic deploys from GitHub
+
+`.github/workflows/deploy.yml` deploys every push to `main` (and manual runs from the Actions tab): it installs, runs `npm test`, then runs the same `wrangler pages deploy public` as `npm run deploy`. If a test fails, nothing is deployed.
+
+It needs two repository secrets under **Settings > Secrets and variables > Actions**:
+- `CLOUDFLARE_API_TOKEN`: a custom API token with **Account > Cloudflare Pages > Edit**
+- `CLOUDFLARE_ACCOUNT_ID`: from the Workers & Pages overview page
+
+The workflow never touches the database. A PR that needs a file from `migrations/` now goes live the moment it merges, so back up D1 and run the migration **before** merging it.
+
 ### Custom domain (optional)
 Cloudflare dashboard → your Pages project → Custom domains. For example, `cup.yourdomain.in`.
 
