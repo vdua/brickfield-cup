@@ -1,10 +1,10 @@
 import { api, esc, toast } from '/js/common.js';
-import { main, KIND, ctx, renderTabs } from './state.js';
+import { main, KIND, ctx, begin } from './state.js';
 
 // ---------------- question bank ----------------
 export async function questions() {
-	renderTabs('questions');
-	const qs = await api('/parent/questions');
+	const live = begin('questions');
+	const qs = await live(api('/parent/questions'));
 	const weeks = [...new Set(qs.map((q) => q.week))].sort((a, b) => a - b);
 	main.innerHTML = `
   <section class="card"><h2 id="formTitle">Add a question</h2><p class="sub">Before/after checks need exactly the questions you want, for that week. Practice picks 6 at random. Week 0 means any week.</p>
