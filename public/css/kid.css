@@ -136,6 +136,7 @@ main.home { max-width: 1180px; margin: 0 auto; padding: 18px max(3vw, 14px) 60px
 .innings-list { display: grid; gap: 8px; }
 .inn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #f3f6fb; color: var(--ink); }
 .inn small { color: var(--muted); } .inn .led { font-size: 18px; color: var(--grass); }
+.inn-score { display: grid; justify-items: end; align-content: center; line-height: 1.15; } .inn-score small { font-size: 11.5px; }
 
 /* ---------- innings (quiz) ---------- */
 .pitch { min-height: calc(100vh - 69px); background: linear-gradient(#e9eef0, #dfe7e5); padding: 18px max(3vw, 14px) 60px; }
