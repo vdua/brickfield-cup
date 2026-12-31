@@ -1,0 +1,47 @@
+// Activity tab (issue #60): repeated app opens on one line, parent sign-ins apart, days with no innings flagged.
+// node test/activity-list.test.mjs
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+
+register('./helpers/public-loader.mjs', import.meta.url);
+globalThis.sessionStorage = { getItem: () => null, setItem: () => {} };
+globalThis.document = { getElementById: () => null };
+globalThis.window = { location: { hash: '', pathname: '/parent' } };
+const { activityHtml, foldOpens } = await import('../public/js/parent/activity-list.js');
+
+const at = (day, t) => `${day}T${t}:00.000Z`; // UTC; India time is +5:30
+// newest first, as /api/parent/events returns them
+const events = [
+	// Dec 30: played
+	{ type: 'session_end', detail: '5/6', session_id: 7, created_at: at('2026-12-30', '12:20') },
+	{ type: 'session_start', detail: 'practice', session_id: 7, created_at: at('2026-12-30', '12:05') },
+	{ type: 'app_open', detail: 'mobile', created_at: at('2026-12-30', '12:04') },
+	{ type: 'login', detail: 'parent', created_at: at('2026-12-30', '11:00') },
+	{ type: 'app_open', detail: 'mobile', created_at: at('2026-12-30', '10:40') },
+	{ type: 'app_open', detail: 'mobile', created_at: at('2026-12-30', '10:35') },
+	{ type: 'app_open', detail: 'mobile', created_at: at('2026-12-30', '10:30') },
+	// Dec 29: opened, no innings
+	{ type: 'app_open', detail: 'desktop', created_at: at('2026-12-29', '09:10') },
+	{ type: 'login', detail: 'kid', created_at: at('2026-12-29', '09:09') },
+	{ type: 'login_fail', detail: 'parent', created_at: at('2026-12-29', '08:00') },
+];
+
+// folding: the three opens at 16:00-16:10 IST become one row (the parent login between them and the 17:34 open is taken out first)
+const rows = foldOpens(events.filter((e) => e.detail !== 'parent'));
+assert.equal(rows.filter((r) => r.open).length, 2, 'Dec 30 opens fold into one row, Dec 29 has its own');
+assert.equal(rows.find((r) => r.open)?.open, 4, 'four opens on the same device in a row (the parent login no longer splits them)');
+
+const h = activityHtml(events);
+assert.match(h, /Opened the app 4 times on mobile/);
+assert.match(h, /<time>16:00–17:34<\/time>/, 'the folded row shows the first and last time, India time');
+assert.doesNotMatch(h.split('<details')[0], /parent/, "parent sign-ins are not in the kid's timeline");
+assert.match(h, /<summary>Parent sign-ins \(2\)<\/summary>/);
+assert.match(h, /Wrong PIN tried \(parent\)/);
+const days = h.split('class="tl-day"').slice(1);
+assert.equal(days.length, 2);
+assert.doesNotMatch(days[0], /no innings/, 'a day with an innings is not flagged');
+assert.match(days[1], /Opened the app, no innings/, 'a day with an app open and no innings is flagged');
+assert.match(days[1], /Opened the app on desktop/, 'a single open keeps its own wording');
+assert.match(days[0], /href="#sessions\/7"/);
+assert.match(activityHtml([]), /Nothing yet/);
+console.log('activity list tests passed');
