@@ -11,8 +11,11 @@ import { questions } from './parent/questions.js';
 import { family, settings } from './parent/family.js';
 
 // ---------------- routing ----------------
+let shown = '';
 async function route() {
 	const [name, arg] = (window.location.hash.slice(1) || 'overview').split('/');
+	if (name !== shown) window.scrollTo(0, 0); // a new section starts at its top (matters on a phone's long pages)
+	shown = name;
 	main.innerHTML = `<p class="empty">Loading…</p>`;
 	try {
 		if (name === 'activity') await activity();

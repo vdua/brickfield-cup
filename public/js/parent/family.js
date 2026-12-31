@@ -12,7 +12,7 @@ export async function family() {
     <div style="margin-top:10px">${msgs.map((m) => `<div class="msg">${esc(m.body)}<br><small>${fmtWhen(m.created_at)} · ${m.seen_at ? `read ${fmtWhen(m.seen_at)}` : 'not read yet'}${m.reaction ? ` · reacted “${esc(m.reaction)}”` : ''}</small></div>`).join('')}</div>
   </section>
   <section class="card"><h2>Reward shop</h2><p class="sub">He spends runs on these. Approving keeps the runs spent and puts a fresh copy back in the shop; declining refunds them.</p>
-    ${rewards.filter((r) => r.status === 'requested').map((r) => `<div class="focus" style="margin-bottom:10px;border-left-color:var(--amber);background:#fff9db"><b>${esc(r.title)}</b> · ${r.cost} runs · asked ${fmtWhen(r.requested_at)}
+    ${rewards.filter((r) => r.status === 'requested').map((r) => `<div class="focus ask" style="margin-bottom:10px"><b>${esc(r.title)}</b> · ${r.cost} runs · asked ${fmtWhen(r.requested_at)}
       <div class="row-actions" style="margin-top:8px"><button class="btn sm green" type="button" data-st="approved" data-id="${r.id}">Approve</button><button class="btn sm light" type="button" data-st="available" data-id="${r.id}">Decline (refund)</button></div></div>`).join('')}
     <table><thead><tr><th>Reward</th><th class="num">Cost</th><th>Status</th><th></th></tr></thead><tbody>
     ${rewards.filter((r) => r.status !== 'requested').map((r) => `<tr><td>${esc(r.title)}</td><td class="num">${r.cost}</td><td>${r.status === 'approved' ? `<span class="pill good">Given ${fmtWhen(r.approved_at)}</span>` : '<span class="pill">In shop</span>'}</td>

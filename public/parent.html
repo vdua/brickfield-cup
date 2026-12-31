@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>Brickfield Cup · Parent</title>
 <link rel="icon" href="/icons/favicon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#14213d">
+<meta name="theme-color" content="#14213d" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,13 +17,15 @@
 <body>
 <header class="top">
   <div class="row">
-    <h1>Brickfield Cup <small id="who">Parent dashboard</small></h1>
-    <button class="btn" id="refresh" type="button">Refresh</button>
+    <h1>Brickfield Cup <small id="who">Parent dashboard</small><span class="section-title" id="section-title">Overview</span></h1>
+    <button class="btn" id="refresh" type="button" aria-label="Refresh"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg><span>Refresh</span></button>
     <button class="btn" id="logout" type="button">Log out</button>
   </div>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 </header>
 <main id="main"><p class="empty">Loading…</p></main>
+<nav class="bnav" id="bnav" aria-label="Sections"></nav>
+<dialog class="sheet" id="more" aria-label="More sections"></dialog>
 <script type="module" src="/js/parent.js"></script>
 <script type="module" src="/js/pwa.js"></script>
 </body>
