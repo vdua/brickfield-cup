@@ -6,3 +6,11 @@ compatibility_date = "2025-01-01"
 binding = "DB"
 database_name = "brickfield-db"
 database_id = "1bf914ac-7e03-4ab1-a559-c3299d8f3898"
+
+# Preview deployments (one per pull request) use their own copy of the
+# database, so trying a PR never adds innings to the real record. The
+# production site keeps the top-level binding above.
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "brickfield-db-preview"
+database_id = "7d0a0203-1628-4a63-85f4-9fd4b8050017"
