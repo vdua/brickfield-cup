@@ -1,5 +1,5 @@
-// "Everything he did" (Activity tab): his events by day, newest first, India time. Repeated app opens in a row become
-// one line with a count, a day when he opened the app but finished no innings is flagged, and parent sign-ins are
+// "Everything he did" (Activity tab): his events by day, newest first, India time. Each innings is one line, repeated
+// app opens in a row become one line with a count, a day when he opened the app but finished no innings is flagged, and parent sign-ins are
 // kept out of his list (they are listed apart, under the timeline).
 import { esc, fmtWhen, istDate } from '/js/common.js';
 import { KIND } from './state.js';
@@ -21,27 +21,73 @@ export const describe = (e) => esc((EVT[e.type] || ((x) => `${e.type} ${x}`))(e.
 const hhmm = (iso) => istDate(iso).toISOString().slice(11, 16);
 const isParent = (e) => (e.type === 'login' || e.type === 'login_fail') && e.detail === 'parent';
 
-// events (newest first) -> rows, with a run of app opens folded into one row { open: n, first, last, detail }
+// events (newest first) -> rows. Everything that belongs to one innings (start, finish or early exit, switching away and
+// back) becomes one innings row; a run of app opens on one device becomes one row, and a sign-in just before it joins it;
+// wrong PINs in a row become one row with a count.
+const SIGN_IN_GAP_MS = 60e3;
 export function foldOpens(list) {
 	const rows = [];
+	const innings = new Map();
 	for (const e of list) {
 		const prev = rows.at(-1);
-		if (e.type === 'app_open' && prev?.open && prev.detail === e.detail) {
+		if (e.session_id) {
+			let r = innings.get(e.session_id);
+			if (!r) { r = { innings: e.session_id, events: [] }; innings.set(e.session_id, r); rows.push(r); }
+			r.events.push(e);
+		} else if (e.type === 'app_open' && prev?.open && prev.detail === e.detail && !prev.signedIn) {
 			prev.open += 1;
 			prev.first = e.created_at; // the list runs newest first, so this one is earlier
-		} else if (e.type === 'app_open') rows.push({ open: 1, first: e.created_at, last: e.created_at, detail: e.detail });
-		else rows.push(e);
+		} else if (e.type === 'app_open') {
+			rows.push({ open: 1, first: e.created_at, last: e.created_at, detail: e.detail });
+		} else if (e.type === 'login' && prev?.open && !prev.signedIn && Date.parse(prev.first) - Date.parse(e.created_at) <= SIGN_IN_GAP_MS) {
+			prev.signedIn = true; // signed in, then the app opened: one line
+		} else if (e.type === 'login_fail' && prev?.fails && prev.detail === e.detail) {
+			prev.fails += 1;
+			prev.first = e.created_at;
+		} else if (e.type === 'login_fail') {
+			rows.push({ fails: 1, first: e.created_at, last: e.created_at, detail: e.detail });
+		} else rows.push(e);
 	}
 	return rows;
 }
 
+const times = (n) => (n === 1 ? 'once' : `${n === 2 ? 'twice' : `${n} times`}`);
+const span = (first, last) => (hhmm(first) !== hhmm(last) ? `${hhmm(first)}–${hhmm(last)}` : hhmm(last));
+
+// one innings: "Nets · 3/4 correct · 7 min · switched away twice"
+export function inningsText(events) {
+	const of = (t) => events.find((x) => x.type === t);
+	const start = of('session_start');
+	const end = of('session_end');
+	const kind = String(start?.detail || '').replace(/ offline$/, '');
+	const name = KIND[kind] || kind.replace(/^./, (c) => c.toUpperCase()) || 'Innings';
+	const bits = [esc(name)];
+	if (end) {
+		const m = String(end.detail || '').match(/^(\d+\/\d+)\s*(.*)$/);
+		const note = m && m[2] && !kind.includes(m[2]) ? ` (${esc(m[2])})` : ''; // "paper"; not "extra" on an extra worksheet
+		bits.push(m ? `${m[1]} correct${note}` : esc(end.detail));
+	} else bits.push(of('session_quit') ? 'retired early' : 'not finished');
+	if (start && end) bits.push(`${Math.max(1, Math.round((Date.parse(end.created_at) - Date.parse(start.created_at)) / 60e3))} min`);
+	const away = events.filter((x) => x.type === 'page_hidden').length;
+	if (away) bits.push(`switched away ${times(away)}`);
+	if (/ offline$/.test(String(start?.detail || ''))) bits.push('played offline');
+	return bits.join(' · ');
+}
+
 function rowHtml(r) {
-	if (r.open) {
-		const when = r.open > 1 && hhmm(r.first) !== hhmm(r.last) ? `${hhmm(r.first)}–${hhmm(r.last)}` : hhmm(r.last);
-		const what = r.open > 1 ? `Opened the app ${r.open} times on ${esc(r.detail || 'a device')}` : describe({ type: 'app_open', detail: r.detail });
-		return `<div class="tl"><time>${when}</time><span>${what}</span></div>`;
+	if (r.innings) {
+		const first = r.events.at(-1).created_at;
+		const last = r.events[0].created_at;
+		return `<div class="tl"><time>${span(first, last)}</time><span><a href="#sessions/${r.innings}">${inningsText(r.events)}</a></span></div>`;
 	}
-	return `<div class="tl"><time>${hhmm(r.created_at)}</time><span>${describe(r)}${r.session_id ? ` · <a href="#sessions/${r.session_id}">session ${r.session_id}</a>` : ''}</span></div>`;
+	if (r.open) {
+		const device = esc(r.detail || 'a device');
+		let what = r.open > 1 ? `Opened the app ${r.open} times on ${device}` : `Opened the app on ${device}`;
+		if (r.signedIn) what = r.open > 1 ? `Signed in and opened the app ${r.open} times on ${device}` : `Signed in and opened the app on ${device}`;
+		return `<div class="tl"><time>${r.open > 1 ? span(r.first, r.last) : hhmm(r.last)}</time><span>${what}</span></div>`;
+	}
+	if (r.fails) return `<div class="tl"><time>${span(r.first, r.last)}</time><span>Wrong PIN tried${r.fails > 1 ? ` ${r.fails} times` : ''} (${esc(r.detail)})</span></div>`;
+	return `<div class="tl"><time>${hhmm(r.created_at)}</time><span>${describe(r)}</span></div>`;
 }
 
 export function activityHtml(events) {
