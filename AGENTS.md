@@ -18,6 +18,7 @@ Docs live behind [docs/catalog.md](docs/catalog.md). Check it before searching t
 - **Always verify UI changes in a real browser.** For any change under `public/` (or anything the user sees), start `npm run dev:node`, open the page in the browser (chrome-devtools or safari-devtools MCP), exercise the changed flow, and check the console for errors. Passing tests and lint are not enough. If you can't open a browser, say so explicitly instead of claiming it works.
 - Lint: `npm run lint`, `npm run lint:fix` (airbnb-base + Cloudflare style, see `.eslintrc.cjs`).
 - Never run `db:init:remote` or `deploy` unless asked; they touch production.
+- Merges to `main` deploy to production through `.github/workflows/deploy.yml`; PRs deploy to previews that use `brickfield-db-preview`, never the live D1. Keep the `[[env.preview.d1_databases]]` binding in `wrangler.toml` pointing at a non-live database.
 
 ## Generated vs hand-edited
 - **Generated, do not edit:** `seed.sql` (run `npm run seed:build` after changing `data/questions.json`), `package-lock.json`, `.wrangler/`, `test/local.sqlite`.
