@@ -44,17 +44,41 @@ function rowHtml(r) {
 	return `<div class="tl"><time>${hhmm(r.created_at)}</time><span>${describe(r)}${r.session_id ? ` · <a href="#sessions/${r.session_id}">session ${r.session_id}</a>` : ''}</span></div>`;
 }
 
+const SHOWN_DAYS = 7;
+
+// "3 innings, 24 min" (or "no innings"), for a day's summary line
+export function daySummary(list) {
+	const starts = new Map();
+	const ends = new Map();
+	for (const e of list) {
+		if (e.type === 'session_start') starts.set(e.session_id, Date.parse(e.created_at));
+		if (e.type === 'session_end') ends.set(e.session_id, Date.parse(e.created_at));
+	}
+	const ids = new Set([...starts.keys(), ...ends.keys()]);
+	if (!ids.size) return 'no innings';
+	let ms = 0;
+	for (const id of ids) if (starts.has(id) && ends.has(id)) ms += Math.max(0, ends.get(id) - starts.get(id));
+	const min = Math.round(ms / 60e3);
+	return `${ids.size} innings${min ? `, ${min} min` : ''}`; // innings is the same word for one or many
+}
+
 export function activityHtml(events) {
 	const kid = events.filter((e) => !isParent(e));
 	const parent = events.filter(isParent);
 	const byDay = {};
 	for (const e of kid) (byDay[istDate(e.created_at).toISOString().slice(0, 10)] ||= []).push(e);
-	const days = Object.values(byDay).map((list) => {
+	// each day folds to one summary line; the newest day starts open, days past the first SHOWN_DAYS sit under "Older days"
+	const dayHtml = (list, i) => {
 		const opened = list.some((e) => e.type === 'app_open' || e.type === 'login');
 		const played = list.some((e) => e.type === 'session_start' || e.type === 'session_end');
 		const flag = opened && !played ? ' <span class="pill mid">Opened the app, no innings</span>' : '';
-		return `<div class="tl-day">${fmtWhen(list[0].created_at).split(',')[0]}${flag}</div>${foldOpens(list).map(rowHtml).join('')}`;
-	}).join('');
+		return `<details class="act-day"${i === 0 ? ' open' : ''}><summary class="tl-day">${fmtWhen(list[0].created_at).split(',')[0]} · ${daySummary(list)}${flag}</summary>
+      ${foldOpens(list).map(rowHtml).join('')}</details>`;
+	};
+	const lists = Object.values(byDay);
+	const older = lists.slice(SHOWN_DAYS);
+	const days = lists.slice(0, SHOWN_DAYS).map(dayHtml).join('')
+		+ (older.length ? `<details class="act-older"><summary>Older days (${older.length})</summary>${older.map((l) => dayHtml(l, -1)).join('')}</details>` : '');
 	const parents = parent.length
 		? `<details style="margin-top:14px"><summary>Parent sign-ins (${parent.length})</summary>${parent.map((e) => `<div class="tl"><time>${fmtWhen(e.created_at)}</time><span>${describe(e)}</span></div>`).join('')}</details>`
 		: '';

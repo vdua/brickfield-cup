@@ -37,11 +37,30 @@ assert.match(h, /<time>16:00–17:34<\/time>/, 'the folded row shows the first a
 assert.doesNotMatch(h.split('<details')[0], /parent/, "parent sign-ins are not in the kid's timeline");
 assert.match(h, /<summary>Parent sign-ins \(2\)<\/summary>/);
 assert.match(h, /Wrong PIN tried \(parent\)/);
-const days = h.split('class="tl-day"').slice(1);
+const days = h.split('<details class="act-day"').slice(1);
 assert.equal(days.length, 2);
 assert.doesNotMatch(days[0], /no innings/, 'a day with an innings is not flagged');
 assert.match(days[1], /Opened the app, no innings/, 'a day with an app open and no innings is flagged');
 assert.match(days[1], /Opened the app on desktop/, 'a single open keeps its own wording');
 assert.match(days[0], /href="#sessions\/7"/);
 assert.match(activityHtml([]), /Nothing yet/);
+
+// each day folds to a summary line: newest open, the rest closed, days after the 7th under "Older days"
+const { daySummary } = await import('../public/js/parent/activity-list.js');
+assert.match(days[0], /^ open><summary class="tl-day">[^<]* · 1 innings, 15 min<\/summary>/, 'Dec 30 is open, with its summary');
+assert.match(days[1], /^><summary class="tl-day">[^<]* · no innings <span class="pill mid">Opened the app, no innings<\/span><\/summary>/, 'Dec 29 starts closed');
+const many = [];
+for (let d = 20; d >= 1; d--) {
+	const day = `2026-12-${String(d).padStart(2, '0')}`;
+	many.push({ type: 'session_end', detail: '4/4', session_id: d * 10 + 1, created_at: at(day, '10:20') }, { type: 'session_start', detail: 'practice', session_id: d * 10 + 1, created_at: at(day, '10:00') });
+	many.push({ type: 'session_end', detail: '2/4', session_id: d * 10, created_at: at(day, '09:10') }, { type: 'session_start', detail: 'revision', session_id: d * 10, created_at: at(day, '09:00') });
+}
+const mh = activityHtml(many);
+const top = mh.split('<details class="act-older">')[0];
+assert.equal((top.match(/<details class="act-day"/g) || []).length, 7, 'the 7 newest days show');
+assert.match(mh, /<details class="act-older"><summary>Older days \(13\)<\/summary>/);
+assert.equal((mh.match(/<details class="act-day" open>/g) || []).length, 1, 'only the newest day starts open');
+assert.match(top, /20 Dec · 2 innings, 30 min/);
+assert.equal(daySummary([{ type: 'session_start', session_id: 1, created_at: at('2026-12-01', '10:00') }]), '1 innings', 'an unfinished innings counts, with no minutes');
+assert.equal(daySummary([{ type: 'app_open', detail: 'mobile', created_at: at('2026-12-01', '10:00') }]), 'no innings');
 console.log('activity list tests passed');

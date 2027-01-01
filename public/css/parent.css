@@ -62,6 +62,9 @@ tr.now td { background: var(--now); } tr.future td { color: var(--faint); }
 .stack span { display: block; height: 100%; }
 .timeline { display: grid; gap: 4px; }
 .tl-day { font-weight: 700; margin-top: 12px; }
+details.act-day { border-bottom: 1px solid var(--line); } details.act-day > summary.tl-day { margin: 0; padding: 10px 0; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: pointer; }
+details.act-day[open] > summary.tl-day { color: var(--ink); } details.act-day:not([open]) > summary.tl-day { font-weight: 600; }
+details.act-day > .tl:last-child { margin-bottom: 8px; } details.act-older { margin-top: 10px; } details.act-older > summary { color: var(--muted); padding: 8px 0; }
 .tl { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 10px; font-size: 14px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
 .tl time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .err { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
