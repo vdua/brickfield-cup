@@ -41,7 +41,29 @@ const days = h.split('class="tl-day"').slice(1);
 assert.equal(days.length, 2);
 assert.doesNotMatch(days[0], /no innings/, 'a day with an innings is not flagged');
 assert.match(days[1], /Opened the app, no innings/, 'a day with an app open and no innings is flagged');
-assert.match(days[1], /Opened the app on desktop/, 'a single open keeps its own wording');
-assert.match(days[0], /href="#sessions\/7"/);
+assert.match(days[1], /Signed in and opened the app on desktop/, 'a sign-in just before an app open joins it');
+assert.match(days[0], /<time>17:35–17:50<\/time><span><a href="#sessions\/7">Practice · 5\/6 correct · 15 min<\/a>/, 'start and finish of one innings are one line');
+assert.equal((days[0].match(/class="tl"/g) || []).length, 2, 'Dec 30: the innings and the folded app opens');
 assert.match(activityHtml([]), /Nothing yet/);
+
+// one innings with switching away, an early exit, an unfinished one, offline and paper sheets
+const { inningsText } = await import('../public/js/parent/activity-list.js');
+const ev = (type, detail, t) => ({ type, detail, session_id: 9, created_at: at('2026-12-31', t) });
+assert.equal(inningsText([ev('session_end', '3/4', '10:07'), ev('page_visible', 'away 20s', '10:04'), ev('page_hidden', 'ball 2', '10:03'), ev('page_visible', 'away 5s', '10:02'), ev('page_hidden', 'ball 1', '10:01'), ev('session_start', 'revision', '10:00')]),
+	'Replay (mistakes) · 3/4 correct · 7 min · switched away twice');
+assert.equal(inningsText([ev('session_quit', 'after 2 balls', '10:03'), ev('session_start', 'practice', '10:00')]), 'Practice · retired early');
+assert.equal(inningsText([ev('page_hidden', 'ball 1', '10:01'), ev('session_start', 'puzzle', '10:00')]), 'Puzzles · not finished · switched away once');
+assert.equal(inningsText([ev('session_end', '46/50 paper', '10:40'), ev('session_start', 'worksheet', '10:00')]), 'Worksheet · 46/50 correct (paper) · 40 min');
+assert.equal(inningsText([ev('session_end', '5/6', '10:05'), ev('session_start', 'practice offline', '10:00')]), 'Practice · 5/6 correct · 5 min · played offline');
+assert.equal(inningsText([ev('session_end', '8/12 extra', '10:30'), ev('session_start', 'extra worksheet', '10:00')]), 'Extra worksheet · 8/12 correct · 30 min');
+
+// wrong PINs in a row fold with a count
+const fails = activityHtml([
+	{ type: 'app_open', detail: 'mobile', created_at: at('2026-12-31', '04:00') },
+	{ type: 'login', detail: 'kid', created_at: at('2026-12-31', '03:59') },
+	{ type: 'login_fail', detail: 'kid', created_at: at('2026-12-31', '03:58') },
+	{ type: 'login_fail', detail: 'kid', created_at: at('2026-12-31', '03:57') },
+]);
+assert.match(fails, /<time>09:27–09:28<\/time><span>Wrong PIN tried 2 times \(kid\)<\/span>/);
+assert.match(fails, /Signed in and opened the app on mobile/);
 console.log('activity list tests passed');
