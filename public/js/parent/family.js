@@ -1,9 +1,10 @@
 import { api, esc, toast, fmtWhen } from '/js/common.js';
 import { main, ctx, renderTabs } from './state.js';
+import { weeksText, priceHint } from './reward-weeks.js';
 
 // ---------------- messages & rewards ----------------
 export async function family() {
-	const [msgs, rewards] = await Promise.all([api('/parent/messages'), api('/parent/rewards')]);
+	const [msgs, rewards, rate] = await Promise.all([api('/parent/messages'), api('/parent/rewards'), api('/parent/rewards/rate').catch(() => null)]);
 	ctx.pending = rewards.filter((r) => r.status === 'requested').length;
 	renderTabs('family');
 	main.innerHTML = `<div class="grid2">
@@ -12,15 +13,20 @@ export async function family() {
     <div style="margin-top:10px">${msgs.map((m) => `<div class="msg">${esc(m.body)}<br><small>${fmtWhen(m.created_at)} · ${m.seen_at ? `read ${fmtWhen(m.seen_at)}` : 'not read yet'}${m.reaction ? ` · reacted “${esc(m.reaction)}”` : ''}</small></div>`).join('')}</div>
   </section>
   <section class="card"><h2>Reward shop</h2><p class="sub">He spends runs on these. Approving keeps the runs spent and puts a fresh copy back in the shop; declining refunds them.</p>
-    ${rewards.filter((r) => r.status === 'requested').map((r) => `<div class="focus ask" style="margin-bottom:10px"><b>${esc(r.title)}</b> · ${r.cost} runs · asked ${fmtWhen(r.requested_at)}
+    ${rewards.filter((r) => r.status === 'requested').map((r) => `<div class="focus ask" style="margin-bottom:10px"><b>${esc(r.title)}</b> · ${r.cost} runs · asked ${fmtWhen(r.requested_at)}${weeksText(r.cost, rate) ? `<br><small>${weeksText(r.cost, rate)}</small>` : ''}
       <div class="row-actions" style="margin-top:8px"><button class="btn sm green" type="button" data-st="approved" data-id="${r.id}">Approve</button><button class="btn sm light" type="button" data-st="available" data-id="${r.id}">Decline (refund)</button></div></div>`).join('')}
     <table><thead><tr><th>Reward</th><th class="num">Cost</th><th>Status</th><th></th></tr></thead><tbody>
-    ${rewards.filter((r) => r.status !== 'requested').map((r) => `<tr><td>${esc(r.title)}</td><td class="num">${r.cost}</td><td>${r.status === 'approved' ? `<span class="pill good">Given ${fmtWhen(r.approved_at)}</span>` : '<span class="pill">In shop</span>'}</td>
+    ${rewards.filter((r) => r.status !== 'requested').map((r) => `<tr><td>${esc(r.title)}${r.status === 'available' && weeksText(r.cost, rate) ? `<br><small class="sub">${weeksText(r.cost, rate)}</small>` : ''}</td><td class="num">${r.cost}</td><td>${r.status === 'approved' ? `<span class="pill good">Given ${fmtWhen(r.approved_at)}</span>` : '<span class="pill">In shop</span>'}</td>
       <td>${r.status === 'available' ? `<button class="btn sm light" type="button" data-st="archived" data-id="${r.id}">Remove</button>` : ''}</td></tr>`).join('')}</tbody></table>
     <form id="rf" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px" class="filters"><input name="title" placeholder="New reward, e.g. Movie night" required style="flex:1 1 200px"><input name="cost" type="number" min="1" placeholder="Runs" required style="width:110px"><button class="btn" type="submit">Add</button></form>
-    <p class="sub" style="margin-top:8px">Guide: a typical practice session earns 15–25 runs, a diagnostic up to about 80.</p>
+    <p class="sub" id="rf-weeks" style="margin:6px 0 0" aria-live="polite"></p>
+    <p class="sub" style="margin-top:8px">${priceHint(rate)}</p>
   </section></div>`;
 	main.querySelector('#mf').addEventListener('submit', async (e) => { e.preventDefault(); try { await api('/parent/messages', { body: { body: e.target.body.value } }); toast('Sent', 'ok'); family(); } catch (err) { toast(err.message, 'error'); } });
+	main.querySelector('#rf').cost.addEventListener('input', (e) => { // say what a price means while it is typed
+		const n = Number(e.target.value);
+		main.querySelector('#rf-weeks').textContent = n > 0 && weeksText(n, rate) ? `${n} runs is ${weeksText(n, rate)}.` : '';
+	});
 	main.querySelector('#rf').addEventListener('submit', async (e) => { e.preventDefault(); try { await api('/parent/rewards', { body: { title: e.target.title.value, cost: e.target.cost.value } }); toast('Added', 'ok'); family(); } catch (err) { toast(err.message, 'error'); } });
 	main.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', async () => { await api(`/parent/rewards/${b.dataset.id}`, { body: { status: b.dataset.st } }); toast('Done', 'ok'); family(); }));
 }
