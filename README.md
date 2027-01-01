@@ -70,6 +70,16 @@ It needs two repository secrets under **Settings > Secrets and variables > Actio
 
 The workflow never touches the database. A PR that needs a file from `migrations/` now goes live the moment it merges, so back up D1 and run the migration **before** merging it.
 
+#### PR previews
+
+Every pull request from a branch of this repo also gets a **preview** at its own address (`<branch>.brickfield-cup.pages.dev`), and the workflow posts the link as a comment on the PR. The live site doesn't change until the PR is merged.
+
+Previews use their own database, `brickfield-db-preview` (the `[[env.preview.d1_databases]]` binding in `wrangler.toml`), which started as a copy of the live data on 31 Dec 2026. Playing in a preview never adds innings to the real record. The worksheet PDF wasn't copied, so the mock paper shows no PDF in previews. Before each preview deploy, `scripts/check-preview-db.mjs` stops the deploy if previews would use the live database.
+
+Previews need their own secrets, set once: Cloudflare dashboard → Workers & Pages → brickfield-cup → **Settings → Variables and Secrets**, switch to **Preview**, and add `SESSION_SECRET`, `KID_PIN` and `PARENT_PIN` (they can match the live ones). Without them a preview loads but every login fails.
+
+A PR that needs a file from `migrations/` should have it run on `brickfield-db-preview` too, or its preview will miss the new tables.
+
 ### Custom domain (optional)
 Cloudflare dashboard → your Pages project → Custom domains. For example, `cup.yourdomain.in`.
 
