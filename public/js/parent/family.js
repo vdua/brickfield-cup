@@ -1,6 +1,7 @@
 import { api, esc, toast, fmtWhen } from '/js/common.js';
 import { main, ctx, renderTabs } from './state.js';
 import { weeksText, priceHint } from './reward-weeks.js';
+import { rewardListHtml } from './reward-list.js';
 
 // ---------------- messages & rewards ----------------
 export async function family() {
@@ -15,9 +16,7 @@ export async function family() {
   <section class="card"><h2>Reward shop</h2><p class="sub">He spends runs on these. Approving keeps the runs spent and puts a fresh copy back in the shop; declining refunds them.</p>
     ${rewards.filter((r) => r.status === 'requested').map((r) => `<div class="focus ask" style="margin-bottom:10px"><b>${esc(r.title)}</b> · ${r.cost} runs · asked ${fmtWhen(r.requested_at)}${weeksText(r.cost, rate) ? `<br><small>${weeksText(r.cost, rate)}</small>` : ''}
       <div class="row-actions" style="margin-top:8px"><button class="btn sm green" type="button" data-st="approved" data-id="${r.id}">Approve</button><button class="btn sm light" type="button" data-st="available" data-id="${r.id}">Decline (refund)</button></div></div>`).join('')}
-    <table><thead><tr><th>Reward</th><th class="num">Cost</th><th>Status</th><th></th></tr></thead><tbody>
-    ${rewards.filter((r) => r.status !== 'requested').map((r) => `<tr><td>${esc(r.title)}${r.status === 'available' && weeksText(r.cost, rate) ? `<br><small class="sub">${weeksText(r.cost, rate)}</small>` : ''}</td><td class="num">${r.cost}</td><td>${r.status === 'approved' ? `<span class="pill good">Given ${fmtWhen(r.approved_at)}</span>` : '<span class="pill">In shop</span>'}</td>
-      <td>${r.status === 'available' ? `<button class="btn sm light" type="button" data-st="archived" data-id="${r.id}">Remove</button>` : ''}</td></tr>`).join('')}</tbody></table>
+    ${rewardListHtml(rewards, rate)}
     <form id="rf" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px" class="filters"><input name="title" placeholder="New reward, e.g. Movie night" required style="flex:1 1 200px"><input name="cost" type="number" min="1" placeholder="Runs" required style="width:110px"><button class="btn" type="submit">Add</button></form>
     <p class="sub" id="rf-weeks" style="margin:6px 0 0" aria-live="polite"></p>
     <p class="sub" style="margin-top:8px">${priceHint(rate)}</p>

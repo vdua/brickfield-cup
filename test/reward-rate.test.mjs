@@ -49,4 +49,28 @@ assert.match(priceHint(R), /about 50 runs a week\. A perfect week this week is u
 assert.doesNotMatch(priceHint({ typicalWeek: 47, maxWeek: null, weeks: 4 }), /perfect week/);
 assert.match(priceHint({ typicalWeek: 47, maxWeek: null, weeks: 4 }), /about 45 runs\. .*about 190 runs\./);
 assert.match(priceHint(null), /Once he has played/);
+
+// ---- the list: a table for computers and a card per reward for phones
+globalThis.sessionStorage = globalThis.sessionStorage || { getItem: () => null, setItem: () => {} };
+const { rewardListHtml, weeksShort } = await import('../public/js/parent/reward-list.js');
+assert.equal(weeksShort(150, R), 'about 3 weeks (1 perfect week)');
+const list = [
+	{ id: 1, title: 'Pizza <large>', cost: 600, status: 'available' },
+	{ id: 2, title: 'Doritos', cost: 150, status: 'approved', approved_at: '2026-12-05T08:46:00Z' },
+	{ id: 3, title: 'Asked for', cost: 100, status: 'requested' },
+];
+const lh = rewardListHtml(list, R);
+const [table, cards] = lh.split('<ul class="reward-cards">');
+assert.match(table, /^<table class="reward-table">/);
+assert.equal((table.match(/<tr><td>/g) || []).length, 2, 'the table lists the shelf, not the waiting request');
+assert.ok(cards, 'cards follow the table');
+const cardList = cards.split('<li class="rw">').slice(1);
+assert.equal(cardList.length, 2);
+assert.match(cardList[0], /<div class="rw-top"><b>Pizza &lt;large&gt;<\/b><span class="pill">In shop<\/span><\/div>/, 'name in bold with its status on the right, escaped');
+assert.match(cardList[0], /<div class="rw-sub"><span>600 runs · about 3 months \(5 perfect weeks\)<\/span><button class="btn sm light rw-rm" type="button" data-st="archived" data-id="1"/, 'runs and weeks on the second line, Remove at its end');
+assert.match(cardList[1], /<span class="pill good">Given /);
+assert.match(cardList[1], /<span>150 runs<\/span><\/div>/, 'a reward already given has no weeks and no Remove');
+assert.doesNotMatch(lh, /Asked for/);
+assert.match(rewardListHtml([], R), /No rewards yet/);
+assert.match(rewardListHtml([{ id: 4, title: 'Pen', cost: 300, status: 'available' }], null), /<span>300 runs<\/span>/, 'no rate yet: just the runs');
 console.log('reward rate tests passed');
