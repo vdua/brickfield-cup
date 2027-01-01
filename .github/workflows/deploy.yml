@@ -1,31 +1,38 @@
-# Deploys the site to the existing Cloudflare Pages project "brickfield-cup"
-# on every push to main (and on demand from the Actions tab).
+# Deploys the site to the existing Cloudflare Pages project "brickfield-cup".
+#
+# - Push to main (and manual runs from the Actions tab): production deploy to
+#   brickfield-cup.pages.dev, using the live database.
+# - Pull request from a branch of this repo: preview deploy at its own address,
+#   using the separate preview database (env.preview in wrangler.toml). The
+#   preview link is posted as a comment on the PR.
 #
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   CLOUDFLARE_API_TOKEN   custom token with Account > Cloudflare Pages > Edit
 #   CLOUDFLARE_ACCOUNT_ID  from the Workers & Pages overview page
 #
-# Database changes are NOT run here. Run migrations/ by hand, after a backup,
-# before merging code that needs them.
+# Database changes are NOT run here. Run migrations/ by hand: on the live
+# database (after a backup) before merging, and on brickfield-db-preview
+# before trying a preview that needs them.
 name: Deploy to Cloudflare Pages
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One deploy at a time; a newer merge waits for the running one to finish.
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
-
 jobs:
   deploy:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # One production deploy at a time; a newer merge waits for the running one.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
@@ -49,3 +56,85 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy public --project-name=brickfield-cup --branch=main
+
+  preview:
+    # Forks get no secrets, and a PR from a branch named main would deploy to
+    # production, so both are skipped.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    # Only the newest push of a PR is deployed.
+    concurrency:
+      group: preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      # A preview deploy also sets the preview database for every preview, so
+      # refuse if this PR's wrangler.toml would point previews at live data.
+      - name: Check previews use the preview database
+        run: node scripts/check-preview-db.mjs
+
+      - name: Deploy preview
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRANCH: ${{ github.head_ref }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.json
+        run: |
+          npx wrangler pages deploy public --project-name=brickfield-cup --branch="$BRANCH"
+          node -e '
+            const fs = require("fs");
+            const lines = fs.readFileSync(process.env.WRANGLER_OUTPUT_FILE_PATH, "utf8").trim().split("\n");
+            const d = lines.map((l) => JSON.parse(l)).find((e) => e.type === "pages-deploy-detailed");
+            if (!d) { console.error("No deployment details from wrangler."); process.exit(1); }
+            console.log(`environment=${d.environment} production_branch=${d.production_branch}`);
+            if (d.environment !== "preview") { console.error(`Expected a preview deployment, got ${d.environment}.`); process.exit(1); }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `url=${d.url || ""}\nalias=${d.alias || ""}\n`);
+            console.log(`url=${d.url} alias=${d.alias}`);
+          '
+
+      - name: Post the preview link on the PR
+        uses: actions/github-script@v7
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          ALIAS: ${{ steps.deploy.outputs.alias }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          script: |
+            const marker = '<!-- brickfield-preview -->';
+            const { URL, ALIAS, SHA } = process.env;
+            const body = [
+              marker,
+              '**Preview is up.** It uses the preview copy of the database, so nothing played here touches the real record.',
+              '',
+              ALIAS ? `- This branch (always the newest push): ${ALIAS}` : null,
+              `- This push (${SHA.slice(0, 7)}): ${URL}`,
+            ].filter((l) => l !== null).join('\n');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+            const mine = comments.find((c) => c.user.type === 'Bot' && c.body.includes(marker));
+            if (mine) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
