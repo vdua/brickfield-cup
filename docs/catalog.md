@@ -12,6 +12,7 @@
 | [docs/scoring-and-regularity.md](scoring-and-regularity.md) | Runs per answer, regularity bonus, all out penalty, rest days and holidays, next-week maximum |
 | [docs/android-app.md](android-app.md) | Installing the app on Android (manifest, service worker, icons), how to test it, optional Play Store route |
 | [docs/offline-play.md](offline-play.md) | Playing with no internet: the offline pack, marking on the phone, sync back and how the server re-checks it |
+| [docs/content-markdown.md](content-markdown.md) | A week of questions, twins and worksheets as markdown: the parent endpoint that renders it from D1, the format, and the script that turns it back into import JSON (#101) |
 | [migrations/](../migrations/) | One-off SQL to bring an existing D1 up to date; run before deploying the matching code |
 | [.claude/skills/weekly-content/SKILL.md](../.claude/skills/weekly-content/SKILL.md) | Skill that drafts a week of questions, concept cards and parent guide from book material |
 | [.claude/skills/worksheet-from-markdown/SKILL.md](../.claude/skills/worksheet-from-markdown/SKILL.md) | Skill that turns a markdown mock paper + PDF into the worksheet upload JSON, checks it, and can upload it |
