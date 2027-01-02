@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { makeEnv } from './dev-server.mjs';
+import { client, signIn } from './helpers/login.mjs';
 import { handle } from '../lib/api.js';
 import { earnRate } from '../lib/api/earn-rate.js';
 
@@ -28,8 +29,9 @@ assert.equal(rate.typicalWeek, Math.round((100 + 60 + 40 + 12 - 8) / 4), 'about 
 assert.ok(rate.maxWeek === null || rate.maxWeek > 0, 'this week\'s maximum, or null when the week has no questions');
 
 // the route, parent only
-const login = await handle(new Request('http://localhost/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'parent', pin: '9999' }) }), env);
-const cookie = login.headers.get('set-cookie').split(';')[0];
+const signedIn = client(env);
+await signIn(signedIn, { kid: null });
+const cookie = signedIn.cookie('parent');
 const r = await handle(new Request('http://localhost/api/parent/rewards/rate', { headers: { cookie } }), env);
 assert.equal(r.status, 200);
 assert.equal((await r.json()).typicalWeek, rate.typicalWeek);

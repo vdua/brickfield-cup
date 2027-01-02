@@ -1,6 +1,7 @@
 // Test helpers for the per-kid scoping tests (issue #94).
 // - client(env): call(who, method, path, body, kidId) makes an API request as the kid or a parent, for kid 1 through
-//   handle() (what the site does) or for another kid through handleAsKid() (there is no per-kid login until #95).
+//   handle() (what the site does) or for another kid through handleAsKid() (signed in as kid 1 or parent 1, scoped to
+//   the other kid; there is no kid switcher until #97). Sign in first with signIn() from login.mjs.
 // - addSecondKid(env, today): puts kid 2 (family 1) straight into the database with play of its own: a finished innings
 //   with wrong answers, an old Replay round that got every week 1 Nets question right (the questions kid 1 plays, so
 //   any unscoped answer count shows up for kid 1), an unfinished Replay round today, an open worksheet sitting with a draft, badges, rewards, a
@@ -8,25 +9,15 @@
 //   an offline innings and events. Returns the ids the tests need.
 import { handle } from '../../lib/api.js';
 import { handleAsKid } from '../../lib/api/index.js';
+import { client as loginClient } from './login.mjs';
 
 export const addDay = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 export const istToday = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 
-export function client(env) {
-	const cookie = { kid: '', parent: '' };
-	return async function call(who, method, path, body, kidId = 1) {
-		const req = new Request(`http://localhost${path}`, {
-			method, headers: { 'content-type': 'application/json', cookie: cookie[who] || '' }, body: body ? JSON.stringify(body) : undefined,
-		});
-		const r = kidId === 1 ? await handle(req, env) : await handleAsKid(req, env, kidId);
-		const sc = r.headers.get('set-cookie');
-		if (sc && who) [cookie[who]] = sc.split(';');
-		const text = await r.text();
-		let data = text;
-		try { data = JSON.parse(text); } catch { /* markdown or pdf */ }
-		return { status: r.status, data };
-	};
-}
+// call(who, method, path, body, kidId = 1): signed in as usual (login.mjs); kidId other than 1 scopes the request to
+// that kid through handleAsKid, since there is no kid switcher yet (#97).
+export const client = (env) => loginClient(env, (req, kidId = 1) => (
+	kidId === 1 ? handle(req, env) : handleAsKid(req, env, kidId)));
 
 export function addSecondKid(env, today) {
 	const d = env.DB.db;

@@ -1,18 +1,20 @@
 // Multi-family data model (issue #93): node test/multi-family.test.mjs
 // 1. An old database with some play, migrated, keeps every row and setting as kid 1 of family 1.
-// 2. A fresh schema.sql and an old database plus the migration have the same tables, columns and indexes.
+// 2. A fresh schema.sql and an old database plus the migrations (this one, then the logins one, #95) have the same
+//    tables, columns and indexes.
 // 3. The revert script brings the old tables back with the same rows.
 // 4. Every write through the API sets kid_id, and a settings save reaches the kid's row.
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { makeEnv } from './dev-server.mjs';
-import { handle } from '../lib/api.js';
+import { client, signIn } from './helpers/login.mjs';
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const OLD = read('test/fixtures/schema-before-multi-family.sql');
 const MIGRATE = read('migrations/2027-01-multi-family.sql');
 const REVERT = read('migrations/2027-01-multi-family-revert.sql');
+const LOGINS = read('migrations/2027-01-logins.sql'); // issue #95, runs after this one (see logins-migration.test.mjs)
 const T = '2026-12-20T10:00:00.000Z';
 
 // an old (single kid) database with a bit of everything
@@ -86,7 +88,7 @@ db.exec(`INSERT INTO kids(id, family_id, display_name, start_date, created_at) V
 	INSERT INTO week_slots(kid_id, week, slot, day, published_at) VALUES (2, 1, 'nets1', '2027-01-05', '${T}');`);
 assert.throws(() => db.exec(`INSERT INTO badges(kid_id, code, earned_at) VALUES (2, 'first', '${T}')`), /UNIQUE/);
 
-// 2. fresh schema.sql == old database + migration
+// 2. fresh schema.sql == old database + migration + logins migration
 const shape = (d) => {
 	const tables = d.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((r) => r.name);
 	return Object.fromEntries(tables.map((t) => [t, {
@@ -100,6 +102,7 @@ const fresh = new DatabaseSync(':memory:');
 fresh.exec(read('schema.sql'));
 const migrated = oldDb();
 migrated.exec(MIGRATE);
+migrated.exec(LOGINS);
 assert.deepEqual(shape(migrated), shape(fresh), 'fresh schema and migrated database match');
 assert.equal(fresh.prepare('SELECT COUNT(*) n FROM kids WHERE id=1 AND family_id=1').get().n, 1, 'a fresh database has kid 1');
 
@@ -114,17 +117,8 @@ for (const t of KID_TABLES) assert.deepEqual(rowsOf(reverted, t, colsOf(reverted
 
 // 4. writes through the API set kid_id
 const env = makeEnv(':memory:');
-const cookie = { kid: '', parent: '' };
-async function call(who, method, path, body) {
-	const r = await handle(new Request(`http://localhost${path}`, {
-		method, headers: { 'content-type': 'application/json', cookie: cookie[who] || '' }, body: body ? JSON.stringify(body) : undefined,
-	}), env);
-	const sc = r.headers.get('set-cookie');
-	if (sc && who) [cookie[who]] = sc.split(';');
-	return { status: r.status, data: await r.json() };
-}
-await call('kid', 'POST', '/api/login', { role: 'kid', pin: '1234' });
-await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' });
+const call = client(env);
+await signIn(call);
 const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 const D = env.DB.db;
 await call('parent', 'POST', '/api/parent/settings', { rest_days: '', player_name: 'Bat', daily_goal_min: '20', show_solutions: '1' });
@@ -142,10 +136,9 @@ assert.equal((await call('parent', 'POST', '/api/parent/guides/1/taught', {})).s
 assert.equal((await call('parent', 'POST', '/api/parent/messages', { body: 'Nice one' })).status, 200);
 assert.equal((await call('parent', 'POST', '/api/parent/rewards', { title: 'Ice cream', cost: 50 })).status, 200);
 for (const t of KID_TABLES) {
-	const where = t === 'events' ? "type NOT IN ('login','login_fail')" : '1';
-	assert.equal(D.prepare(`SELECT COUNT(*) n FROM ${t} WHERE ${where} AND kid_id IS NOT 1`).get().n, 0, `${t} written as kid 1`);
+	assert.equal(D.prepare(`SELECT COUNT(*) n FROM ${t} WHERE kid_id IS NOT 1`).get().n, 0, `${t} written as kid 1`);
 }
-assert.equal(D.prepare("SELECT COUNT(*) n FROM events WHERE type IN ('login','login_fail') AND kid_id IS NOT NULL").get().n, 0, 'logins have no kid');
+assert.equal(D.prepare("SELECT COUNT(*) n FROM events WHERE type='login'").get().n, 2, 'logins carry the kid they opened on (#95)');
 assert.ok(D.prepare('SELECT COUNT(*) n FROM sessions').get().n >= 1);
 assert.ok(D.prepare('SELECT COUNT(*) n FROM badges').get().n >= 1, 'a finished innings earned a badge');
 assert.equal(D.prepare("SELECT note FROM holidays WHERE day='2027-03-01'").get().note, 'Trip 2');

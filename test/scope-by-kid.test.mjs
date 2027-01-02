@@ -9,6 +9,7 @@ import {
 	client, addSecondKid, addDay, istToday,
 } from './helpers/second-kid.mjs';
 import { claimedOn } from '../lib/api/offline-rules.js';
+import { signIn } from './helpers/login.mjs';
 
 const env = makeEnv(':memory:');
 const D = env.DB.db;
@@ -24,8 +25,7 @@ const answerAll = async (d, kidId = 1) => {
 };
 
 // 1. kid 1
-ok(await call('kid', 'POST', '/api/login', { role: 'kid', pin: '1234' }), 'kid login');
-ok(await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' }), 'parent login');
+await signIn(call);
 ok(await call('parent', 'POST', '/api/parent/settings', { rest_days: '', week_override: '1', player_name: 'One' }), 'settings');
 ok(await call('parent', 'POST', '/api/parent/plan/1/publish', { days: { nets1: today, nets2: addDay(today, 1) } }), 'publish');
 const k1 = ok(await call('kid', 'POST', '/api/session/start', { week: 1, slot: 'nets1' }), 'start');
@@ -114,8 +114,8 @@ assert.deepEqual((await get('parent', '/api/parent/guides/status', 2)).map((g) =
 assert.deepEqual(await get('parent', '/api/parent/rest-today', 2), { day: today, restDay: true, cancelled: true });
 assert.equal(before['/api/parent/rest-today'].restDay, false, 'kid 1 has no rest days');
 const ev2 = await get('parent', '/api/parent/events', 2);
-assert.ok(ev2.every((e) => e.kid_id === 2 || e.kid_id === null), 'events: kid 2\'s and site events only');
-assert.ok(ev2.some((e) => e.type === 'login') && ev2.some((e) => e.type === 'app_open' && e.kid_id === 2));
+assert.ok(ev2.every((e) => e.kid_id === 2), 'events: kid 2\'s only (logins carry their kid since #95)');
+assert.ok(!ev2.some((e) => e.type === 'login') && ev2.some((e) => e.type === 'app_open' && e.kid_id === 2), 'kid 1\'s sign-ins stay out of kid 2\'s activity');
 const err2 = await get('parent', '/api/parent/errors', 2);
 assert.ok(err2.length >= 1 && err2.every((e) => e.tries.every((t) => k2.sessions.includes(t.session_id))), 'error notebook: kid 2\'s answers only');
 const q2 = await get('parent', '/api/parent/questions', 2);

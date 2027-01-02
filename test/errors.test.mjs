@@ -1,21 +1,12 @@
 // Error notebook: one entry per question family, with when each try happened, fixed by Replay's rule.
 import assert from 'node:assert/strict';
 import { makeEnv } from './dev-server.mjs';
-import { handle } from '../lib/api.js';
+import { client, signIn } from './helpers/login.mjs';
 
 const env = makeEnv(':memory:');
 const sql = env.DB.db;
-const cookie = { parent: '' };
-async function call(who, method, path) {
-	const r = await handle(new Request(`http://localhost${path}`, { method, headers: { cookie: cookie[who] || '' } }), env);
-	const sc = r.headers.get('set-cookie');
-	if (sc && who) [cookie[who]] = sc.split(';');
-	return { status: r.status, data: await r.json() };
-}
-{
-	const r = await handle(new Request('http://localhost/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'parent', pin: '9999' }) }), env);
-	[cookie.parent] = r.headers.get('set-cookie').split(';');
-}
+const call = client(env);
+await signIn(call, { kid: null });
 assert.deepEqual((await call('parent', 'GET', '/api/parent/errors')).data, [], 'a fresh database has no mistakes');
 assert.equal((await call('kid', 'GET', '/api/parent/errors')).status, 401);
 

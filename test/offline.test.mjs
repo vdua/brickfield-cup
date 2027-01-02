@@ -3,28 +3,20 @@
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { makeEnv } from './dev-server.mjs';
+import { client, signIn } from './helpers/login.mjs';
 import { handle, isCorrect as serverCorrect } from '../lib/api.js';
 
 register('./helpers/public-loader.mjs', import.meta.url);
 
 const env = makeEnv(':memory:');
-const cookie = { kid: '', parent: '' };
-async function call(who, method, path, body) {
-	const r = await handle(new Request(`http://localhost${path}`, {
-		method, headers: { 'content-type': 'application/json', cookie: cookie[who] || '' }, body: body ? JSON.stringify(body) : undefined,
-	}), env);
-	const sc = r.headers.get('set-cookie');
-	if (sc && who) [cookie[who]] = sc.split(';');
-	return { status: r.status, data: await r.json() };
-}
+const call = client(env);
 const { db } = env.DB;
 const addDay = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10); // IST
 const yesterday = addDay(today, -1);
 const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
 
-await call('kid', 'POST', '/api/login', { role: 'kid', pin: '1234' });
-await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' });
+await signIn(call);
 await call('parent', 'POST', '/api/parent/settings', { rest_days: '' }); // no weekly rest day, so the date never matters
 assert.equal((await call('parent', 'POST', '/api/parent/plan/1/publish', { days: { nets1: today, nets2: yesterday, puzzle: addDay(today, 1) } })).status, 200);
 
@@ -37,7 +29,7 @@ globalThis.document = { getElementById: () => null };
 globalThis.window = { location: { pathname: '/kid', href: '/kid' } };
 globalThis.fetch = async (url, opts = {}) => {
 	if (!online) throw new TypeError('Failed to fetch');
-	return handle(new Request(`http://localhost${url}`, { ...opts, headers: { ...opts.headers, cookie: cookie.kid } }), env);
+	return handle(new Request(`http://localhost${url}`, { ...opts, headers: { ...opts.headers, cookie: call.cookie('kid') } }), env);
 };
 const offlineCheck = await import('../public/js/kid/offline-check.js');
 const { store, syncNow, refreshPack, pendingCount } = await import('../public/js/kid/offline-store.js');
@@ -225,11 +217,11 @@ assert.equal(db.prepare('SELECT runs FROM sessions WHERE id=?').get(rev.session_
 // before the database update: a clear error, and the phone keeps its innings
 const env2 = makeEnv(':memory:');
 env2.DB.db.exec('DROP TABLE offline_innings');
-const login2 = await handle(new Request('http://localhost/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'kid', pin: '1234' }) }), env2);
-const c2 = login2.headers.get('set-cookie').split(';')[0];
-const r503 = await handle(new Request('http://localhost/api/offline/sync', { method: 'POST', headers: { 'content-type': 'application/json', cookie: c2 }, body: JSON.stringify({ innings: [innings()] }) }), env2);
+const call2 = client(env2);
+await signIn(call2);
+const r503 = await call2('kid', 'POST', '/api/offline/sync', { innings: [innings()] });
 assert.equal(r503.status, 503);
-assert.match((await r503.json()).error, /2026-12-offline-sync\.sql/);
+assert.match(r503.data.error, /2026-12-offline-sync\.sql/);
 
 // the parent's switch: with solutions shown the pack carries the worked method
 await call('parent', 'POST', '/api/parent/settings', { show_solutions: '1' });

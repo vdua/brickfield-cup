@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeEnv } from './dev-server.mjs';
-import { handle } from '../lib/api.js';
+import { client, signIn } from './helpers/login.mjs';
 import { pick } from '../lib/api/pick.js';
 import { replayMistakes } from '../lib/api/twins.js';
 import { isCorrect } from '../lib/api/answers.js';
@@ -10,16 +10,8 @@ import { isCorrect } from '../lib/api/answers.js';
 const bank = JSON.parse(readFileSync(new URL('../data/questions.json', import.meta.url), 'utf8'));
 const env = makeEnv(':memory:');
 const sql = env.DB.db;
-const cookie = { parent: '' };
-async function call(who, method, path, body) {
-	const r = await handle(new Request(`http://localhost${path}`, {
-		method, headers: { 'content-type': 'application/json', cookie: cookie[who] || '' }, body: body ? JSON.stringify(body) : undefined,
-	}), env);
-	const sc = r.headers.get('set-cookie');
-	if (sc && who) [cookie[who]] = sc.split(';');
-	return { status: r.status, data: await r.json() };
-}
-await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' });
+const call = client(env);
+await signIn(call, { kid: null });
 
 // the seed's starter twins are linked to the right originals and never served outside Replay
 const seeded = sql.prepare("SELECT t.prompt tp, t.answer, o.kind ok, o.prompt op FROM questions t JOIN questions o ON o.id=t.twin_of WHERE t.kind='twin'").all();

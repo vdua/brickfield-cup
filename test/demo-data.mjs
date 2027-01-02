@@ -2,24 +2,15 @@
 // node test/demo-data.mjs   (then: node test/dev-server.mjs)
 import { rmSync, readFileSync } from 'node:fs';
 import { makeEnv } from './dev-server.mjs';
-import { handle } from '../lib/api.js';
+import { client, signIn } from './helpers/login.mjs';
 
 const file = new URL('./local.sqlite', import.meta.url).pathname;
 rmSync(file, { force: true });
 const env = makeEnv(file);
 const bank = JSON.parse(readFileSync(new URL('../data/questions.json', import.meta.url)));
-let cookie = '';
-const call = async (method, path, body) => {
-	const r = await handle(new Request(`http://localhost${path}`, {
-		method,
-		headers: { 'content-type': 'application/json', cookie },
-		body: body ? JSON.stringify(body) : undefined,
-	}), env);
-	const sc = r.headers.get('set-cookie');
-	if (sc) [cookie] = sc.split(';');
-	return r.json();
-};
-await call('POST', '/api/login', { role: 'kid', pin: '1234' });
+const signedIn = client(env);
+await signIn(signedIn); // the demo parent sets up a device for kid 1, then kid 1 signs in with PIN 1234
+const call = async (method, path, body) => (await signedIn('kid', method, path, body)).data;
 const rnd = (() => {
 	let s = 7;
 	return () => {

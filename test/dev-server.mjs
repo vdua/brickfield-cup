@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pbkdf2Sync, randomBytes } from 'node:crypto';
 import { handle } from '../lib/api.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,13 +35,29 @@ export class FakeD1 {
 	exec(sql) { this.db.exec(sql); }
 }
 
+// Demo logins for local dev and tests (issue #95): parent 1 signs in as DEMO.email / DEMO.password, kid 1's PIN is
+// DEMO.pin. Hashed like lib/api/passwords.js does, with a low iteration count (PBKDF2_ITERATIONS, dev and tests only)
+// so tests stay fast. Only filled in while parent 1 has no password, so a dev database keeps what was changed in it.
+export const DEMO = { email: 'parent@example.com', password: 'brickfield-demo', pin: '1234' };
+export const DEV_ITERATIONS = 1000;
+export function devHash(secret, iterations = DEV_ITERATIONS) {
+	const salt = randomBytes(16);
+	const hash = pbkdf2Sync(String(secret), salt, iterations, 32, 'sha256');
+	return `pbkdf2$${iterations}$${salt.toString('base64')}$${hash.toString('base64')}`;
+}
+function seedLogins(db) {
+	db.prepare('UPDATE parents SET email=?, password_hash=? WHERE id=1 AND password_hash IS NULL').run(DEMO.email, devHash(DEMO.password));
+	db.prepare('UPDATE kids SET pin_hash=? WHERE id=1 AND pin_hash IS NULL').run(devHash(DEMO.pin));
+}
+
 export function makeEnv(file = ':memory:') {
 	const DB = new FakeD1(file);
 	DB.exec(readFileSync(join(root, 'schema.sql'), 'utf8'));
 	if (DB.db.prepare('SELECT COUNT(*) n FROM questions').get().n === 0) {
 		DB.exec(readFileSync(join(root, 'seed.sql'), 'utf8'));
 	}
-	return { DB, SESSION_SECRET: 'dev-secret-change-me', KID_PIN: '1234', PARENT_PIN: '9999' };
+	seedLogins(DB.db);
+	return { DB, SESSION_SECRET: 'dev-secret-change-me', PBKDF2_ITERATIONS: String(DEV_ITERATIONS) };
 }
 
 const TYPES = {
@@ -69,7 +86,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 			});
 			const r = await handle(request, env)
 				.catch((e) => new Response(JSON.stringify({ error: e.message }), { status: 500 }));
-			res.writeHead(r.status, Object.fromEntries(r.headers));
+			const headers = Object.fromEntries([...r.headers].filter(([k]) => k !== 'set-cookie'));
+			const cookies = r.headers.getSetCookie(); // several cookies (bc_sess and bc_dev) must stay separate headers
+			if (cookies.length) headers['set-cookie'] = cookies;
+			res.writeHead(r.status, headers);
 			res.end(Buffer.from(await r.arrayBuffer()));
 			return;
 		}
@@ -79,5 +99,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 		if (!existsSync(file)) { res.writeHead(404); res.end('Not found'); return; }
 		res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
 		res.end(readFileSync(file));
-	}).listen(port, () => console.log(`Brickfield Cup on http://localhost:${port}  (kid PIN 1234, parent PIN 9999)`));
+	}).listen(port, () => console.log(`Brickfield Cup on http://localhost:${port}  (parent ${DEMO.email} / ${DEMO.password}; kid PIN ${DEMO.pin} once a device is set up)`));
 }

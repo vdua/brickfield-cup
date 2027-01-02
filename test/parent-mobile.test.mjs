@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { register } from 'node:module';
 import { makeEnv } from './dev-server.mjs';
+import { client, signIn } from './helpers/login.mjs';
 import { handle } from '../lib/api.js';
 
 register('./helpers/public-loader.mjs', import.meta.url);
@@ -51,8 +52,9 @@ assert.doesNotMatch(barHtml('overview', 0), /class="dot"/);
 
 // ---- weekly tracker: table for computers, cards for phones (this week first, later weeks folded)
 const env = makeEnv(':memory:');
-const login = await handle(new Request('http://localhost/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'parent', pin: '9999' }) }), env);
-const cookie = login.headers.get('set-cookie').split(';')[0];
+const signedIn = client(env);
+await signIn(signedIn, { kid: null });
+const cookie = signedIn.cookie('parent');
 const get = async (path) => (await handle(new Request(`http://localhost${path}`, { headers: { cookie } }), env)).json();
 await handle(new Request('http://localhost/api/parent/settings', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ week_override: '3' }) }), env);
 const core = await get('/api/parent/overview/core');
