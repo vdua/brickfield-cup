@@ -1,25 +1,25 @@
 import { api, esc, fmtDur, fmtWhen, istDate } from '/js/common.js';
 import { activityHtml, describe } from './activity-list.js';
-import { main, KIND, MISTAKE, pct, level, renderTabs } from './state.js';
+import { main, KIND, MISTAKE, pct, level, begin } from './state.js';
 
 // ---------------- activity ----------------
 // where and how a session was played: paper sheets and late worksheets stand out in the lists
 export const playedTag = (s) => `${s.source === 'paper' ? ' <span class="pill">Paper</span>' : ''}${s.late ? ' <span class="pill bad">Late</span>' : ''}`;
 export async function activity() {
-	renderTabs('activity');
-	const ev = await api('/parent/events?limit=400');
+	const live = begin('activity');
+	const ev = await live(api('/parent/events?limit=400'));
 	main.innerHTML = `<section class="card"><h2>Everything he did</h2><p class="sub">App opens, sessions, early exits and switching away during a question. Newest first, India time. Repeated app opens are counted on one line.</p>
     ${activityHtml(ev)}</section>`;
 }
 
 // ---------------- sessions ----------------
 export async function sessions(id) {
-	renderTabs('sessions');
+	const live = begin('sessions');
 	if (id) {
-		await sessionDetail(id);
+		await sessionDetail(id, live);
 		return;
 	}
-	const list = await api('/parent/sessions?limit=200');
+	const list = await live(api('/parent/sessions?limit=200'));
 	main.innerHTML = `<section class="card"><h2>All sessions</h2><p class="sub">Tap a row to see every question, his answer and how long it took.</p>
   <div class="scroll"><table class="stackt"><thead><tr><th>When</th><th>Type</th><th class="num">Week</th><th class="num">Score</th><th class="num">Runs/W</th><th class="num">Time</th><th class="num">Away</th></tr></thead><tbody>
   ${list.map((s) => `<tr style="cursor:pointer" data-id="${s.id}"><td data-l="When">${fmtWhen(s.started_at)}${s.ended_at ? '' : ' <span class="pill bad">not finished</span>'}</td><td data-l="Type">${KIND[s.kind] || s.kind}${playedTag(s)}</td><td class="num" data-l="Week">${s.week}</td>
@@ -27,8 +27,8 @@ export async function sessions(id) {
     <td class="num" data-l="Away">${s.away_count ? `${s.away_count}× · ${fmtDur(s.away_s)}` : ''}</td></tr>`).join('') || `<tr><td colspan="7" class="empty">No sessions yet.</td></tr>`}</tbody></table></div></section>`;
 	main.querySelectorAll('tr[data-id]').forEach((tr) => tr.addEventListener('click', () => { window.location.hash = `sessions/${tr.dataset.id}`; }));
 }
-async function sessionDetail(id) {
-	const d = await api(`/parent/sessions/${id}`);
+async function sessionDetail(id, live) {
+	const d = await live(api(`/parent/sessions/${id}`));
 	const s = d.session;
 	main.innerHTML = `<p><a href="#sessions">← All sessions</a></p>
   <section class="card"><h2>${KIND[s.kind] || s.kind} · Week ${s.week}${playedTag(s)}</h2>

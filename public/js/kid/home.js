@@ -1,10 +1,12 @@
-import { api, esc, toast, hydrateAssets, sfx, sound, confetti, logEvent, fmtDur, fmtWhen } from '/js/common.js';
+import { api, esc, toast, hydrateAssets, sfx, sound, confetti, logEvent } from '/js/common.js';
 import { stadiumSVG, coachSVG, badgeSVG } from '/js/art.js';
 import { app, bar, ctx, KIND, TASK_COLORS, TIPS } from './state.js';
 import { groupMissions } from './mission-groups.js';
 import { extrasHtml } from './extras-list.js';
+import { inningsRowHtml } from './innings.js';
 import { store, syncNow, refreshPack } from './offline-store.js';
 import { offlineHome } from './offline-home.js';
+import { coachBubbleHtml, messageIsNew } from './coach-msg.js';
 
 // ---------- top scoreboard ----------
 export function renderBar() {
@@ -145,10 +147,8 @@ export async function home() {
 
     <section class="panel">
       <div class="coach">
-        <div class="bot" data-asset="/assets/coach.webp" aria-label="Coach Stumpy">${coachSVG(msg && !msg.seen_at ? 'wow' : 'happy')}</div>
-        <div class="bubble">${msg ? `<div class="from">Message from Dad · ${fmtWhen(msg.created_at)}</div><div>${esc(msg.body)}</div>
-          <div class="reacts">${['Thanks!', 'High five', "Let's go!"].map((r) => `<button type="button" data-react="${r}" class="${msg.reaction === r ? 'on' : ''}">${r}</button>`).join('')}</div>`
-		: `<div class="from">Coach Stumpy's tip</div><div>${esc(tip)}</div>`}</div>
+        <div class="bot" data-asset="/assets/coach.webp" aria-label="Coach Stumpy">${coachSVG(messageIsNew(msg) && !msg.seen_at ? 'wow' : 'happy')}</div>
+        <div class="bubble">${coachBubbleHtml(msg, tip)}</div>
       </div>
     </section>
 
@@ -192,8 +192,7 @@ export async function home() {
 
     <section class="panel span2">
       <h2>Recent innings</h2>
-      <div class="innings-list">${ctx.S.recent.map((r) => `<div class="inn"><div><b>${esc(KIND[r.kind]?.name || r.kind)}</b><small> · Week ${r.week} · ${fmtWhen(r.ended_at)} · ${fmtDur(r.duration_s)}</small></div>
-        <div><span class="led">${r.runs}/${r.wickets}</span> <small>${r.score}/${r.total}</small></div></div>`).join('') || `<p class="sub">No innings yet. Tap a task above to walk out to bat!</p>`}</div>
+      <div class="innings-list">${ctx.S.recent.map((r) => inningsRowHtml(r, KIND[r.kind]?.name || r.kind)).join('') || `<p class="sub">No innings yet. Tap a task above to walk out to bat!</p>`}</div>
     </section>
   </main>`;
 

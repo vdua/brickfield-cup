@@ -1,6 +1,6 @@
 // Worksheets: add (JSON + PDF), what the kid can see, whether it was handed in, plus edit, delete and replace-PDF.
 import { api, esc, toast } from '/js/common.js';
-import { main, renderTabs } from './state.js';
+import { main, begin } from './state.js';
 import { formHtml, setupForm } from './worksheet-add.js';
 
 const MAX_PDF_BYTES = 1_300_000; // base64 must stay under the server limit (about 1.3 MB of PDF)
@@ -39,8 +39,8 @@ function toBase64(file) {
 }
 
 export async function worksheets() {
-	renderTabs('worksheets');
-	const list = await api('/worksheets');
+	const live = begin('worksheets');
+	const list = await live(api('/worksheets'));
 	main.innerHTML = `${formHtml()}<section class="card"><h2>Worksheets</h2>
     <p class="sub">Add a worksheet from the skill's JSON file and its PDF. You can change the mode, clock and runs until it is handed in, move its week and date until he starts it, swap the printable PDF or remove a worksheet. Removing hides it from him; sessions already played stay in the history.</p>
     <div class="scroll"><table class="stackt"><thead><tr><th>Worksheet</th><th>Set for</th><th>How</th><th class="num">Questions</th><th>PDF</th><th>Result</th><th></th></tr></thead><tbody>
