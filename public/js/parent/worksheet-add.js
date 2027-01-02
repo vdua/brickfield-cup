@@ -18,7 +18,7 @@ export const formHtml = () => `<details class="card" id="addws"><summary><b>Add 
     <label>JSON file (from the skill)<input type="file" name="json" accept="application/json,.json"></label>
     <label>PDF (needed for paper mode)<input type="file" name="pdf" accept="application/pdf"></label>
     <label>Title<input name="title" maxlength="120"></label>
-    <label class="chk"><input type="checkbox" name="extra"> Extra practice: he can play it any day, on screen or on paper. It is not the week's Match and never counts for runs, wickets or streak.</label>
+    <label class="chk"><input type="checkbox" name="extra"> Extra practice: your kid can play it any day, on screen or on paper. It is not the week's Match and never counts for runs, wickets or streak.</label>
     <label>Mode<select name="mode"><option value="screen">On screen</option><option value="paper">Paper</option></select></label>
     <label>Minutes (blank = no clock)<input name="limit" type="number" min="1" max="240"></label>
     <label>Week (for an extra: the topic's week)<input name="week" type="number" min="1" max="19" required></label>

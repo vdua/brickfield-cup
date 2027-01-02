@@ -38,17 +38,17 @@ assert.ok(Array.isArray(await (await handle(new Request('http://localhost/api/pa
 
 // ---- wording
 const R = { typicalWeek: 50, maxWeek: 127, weeks: 4 };
-assert.equal(weeksText(150, R), 'about 3 weeks at his usual pace (1 perfect week)');
-assert.equal(weeksText(40, R), 'under a week at his usual pace (1 perfect week)');
-assert.equal(weeksText(600, R), 'about 3 months at his usual pace (5 perfect weeks)');
-assert.equal(weeksText(1500, R), 'about 7 months at his usual pace (12 perfect weeks)');
-assert.equal(weeksText(300, { typicalWeek: 50, maxWeek: null, weeks: 4 }), 'about 6 weeks at his usual pace');
+assert.equal(weeksText(150, R), 'about 3 weeks at their usual pace (1 perfect week)');
+assert.equal(weeksText(40, R), 'under a week at their usual pace (1 perfect week)');
+assert.equal(weeksText(600, R), 'about 3 months at their usual pace (5 perfect weeks)');
+assert.equal(weeksText(1500, R), 'about 7 months at their usual pace (12 perfect weeks)');
+assert.equal(weeksText(300, { typicalWeek: 50, maxWeek: null, weeks: 4 }), 'about 6 weeks at their usual pace');
 assert.equal(weeksText(300, { typicalWeek: 0, maxWeek: 127, weeks: 4 }), '', 'no rate yet: say nothing');
 assert.equal(weeksText(300, null), '');
 assert.match(priceHint(R), /about 50 runs a week\. A perfect week this week is up to 127 runs\. A small treat for one good week: about 50 runs\. A bigger prize for a month of steady play: about 200 runs\./);
 assert.doesNotMatch(priceHint({ typicalWeek: 47, maxWeek: null, weeks: 4 }), /perfect week/);
 assert.match(priceHint({ typicalWeek: 47, maxWeek: null, weeks: 4 }), /about 45 runs\. .*about 190 runs\./);
-assert.match(priceHint(null), /Once he has played/);
+assert.match(priceHint(null), /Once your kid has played/);
 
 // ---- the list: a table for computers and a card per reward for phones
 globalThis.sessionStorage = globalThis.sessionStorage || { getItem: () => null, setItem: () => {} };

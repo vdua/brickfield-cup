@@ -91,7 +91,7 @@ function catchUpHtml(g) {
 }
 function weekHtml(g, plan, w) {
 	const published = ctx.S.missions.length > 0;
-	const sub = published ? 'Each mission opens on its day.' : 'Waiting for Dad to publish this week. Then each mission opens on its day.';
+	const sub = published ? 'Each mission opens on its day.' : 'Waiting for your parent to publish this week. Then each mission opens on its day.';
 	const coming = published ? g.coming : plan.slots;
 	return `<section class="panel span2">
       <h2>Week ${ctx.S.week}: ${esc(w.match)}</h2>
@@ -179,14 +179,14 @@ export async function home() {
 
     <section class="panel">
       <h2>Reward shop</h2>
-      <p class="sub">Spend runs on treats. Dad approves them.</p>
+      <p class="sub">Spend runs on treats. Your parent approves them.</p>
       <div class="shop-bal"><span><small>Total runs</small> <b>${ctx.S.totals.runs}</b></span> <span><small>Spent</small> <b>${ctx.S.totals.spent}</b></span> <span><small>Left to spend</small> <b>${ctx.S.totals.wallet}</b></span></div>
       <div class="shop">${ctx.S.rewards.filter((r) => r.status !== 'approved').map((r) => {
 		const can = ctx.S.totals.wallet >= r.cost;
 		return `<div class="reward"><div><b>${esc(r.title)}</b><small>${r.cost} runs</small>
           ${r.status === 'available' ? `<div class="meter"><i style="width:${Math.min(100, (ctx.S.totals.wallet / r.cost) * 100)}%"></i></div>` : ''}</div>
-          ${r.status === 'requested' ? `<span class="chip pace2">Waiting for Dad</span>` : `<button class="brick ${can ? 'yellow' : 'ghost'}" type="button" data-reward="${r.id}" ${can ? '' : 'disabled'}>${can ? 'Get it' : `${r.cost - ctx.S.totals.wallet} to go`}</button>`}</div>`;
-	}).join('') || `<p class="sub">No rewards yet. Ask Dad to add some!</p>`}
+          ${r.status === 'requested' ? `<span class="chip pace2">Waiting for your parent</span>` : `<button class="brick ${can ? 'yellow' : 'ghost'}" type="button" data-reward="${r.id}" ${can ? '' : 'disabled'}>${can ? 'Get it' : `${r.cost - ctx.S.totals.wallet} to go`}</button>`}</div>`;
+	}).join('') || `<p class="sub">No rewards yet. Ask your parent to add some!</p>`}
       ${ctx.S.rewards.filter((r) => r.status === 'approved').slice(-3).map((r) => `<div class="reward"><div><b>${esc(r.title)}</b><small>Claimed</small></div><span class="chip pace1">Enjoy!</span></div>`).join('')}</div>
     </section>
 
@@ -204,9 +204,9 @@ export async function home() {
 		if (b.getAttribute('aria-disabled')) {
 			const why = {
 				done: 'You already finished this one.',
-				na: "Dad hasn't added the questions for this one yet.",
+				na: "Your parent hasn't added the questions for this one yet.",
 				skip: 'Rest day. No play today.',
-				unpublished: "Dad hasn't published this week yet.",
+				unpublished: "Your parent hasn't published this week yet.",
 				lapsed: 'This check was for its own week, and that time has passed. On to the next one!',
 				nomistakes: 'No mistakes to replay. Nice batting!',
 				replaycap: "That's 2 Replay rounds today. Great work! Come back tomorrow to fix more.",
@@ -220,11 +220,11 @@ export async function home() {
 			: `play/${b.dataset.kind}`;
 	}));
 	app.querySelectorAll('[data-react]').forEach((b) => b.addEventListener('click', async () => {
-		await api(`/messages/${msg.id}/react`, { body: { reaction: b.dataset.react } }); sfx('badge'); toast('Sent to Dad!', 'ok'); home();
+		await api(`/messages/${msg.id}/react`, { body: { reaction: b.dataset.react } }); sfx('badge'); toast('Sent!', 'ok'); home();
 	}));
 	if (msg && !msg.seen_at) api(`/messages/${msg.id}/seen`, { body: {} }).catch(() => {});
 	app.querySelectorAll('[data-reward]').forEach((b) => b.addEventListener('click', async () => {
-		try { await api(`/rewards/${b.dataset.reward}/request`, { body: {} }); sfx('badge'); confetti(60); toast('Request sent to Dad!', 'ok'); home(); } catch (e) { toast(e.message, 'error'); }
+		try { await api(`/rewards/${b.dataset.reward}/request`, { body: {} }); sfx('badge'); confetti(60); toast('Request sent!', 'ok'); home(); } catch (e) { toast(e.message, 'error'); }
 	}));
 	app.querySelectorAll('[data-badge]').forEach((b) => b.addEventListener('click', () => {
 		const x = ctx.S.badges.find((y) => y.code === b.dataset.badge);

@@ -57,7 +57,7 @@ export async function sheets() {
     <p class="sub">Print the PDF to do it on paper, or play it on screen. A worksheet can be handed in only once.</p>
     ${list.some((w) => w.extra) ? `<h3>Extra practice</h3><p class="sub">Any day, on screen or on paper. You just see your score: no runs, wickets or streak.</p>
     <div class="sheetlist">${list.filter((w) => w.extra).map(extraRowHtml).join('')}</div><h3>Matches</h3>` : ''}
-    <div class="sheetlist">${list.filter((w) => !w.extra).map(rowHtml).join('') || '<p class="sub">No worksheets yet. Ask Dad to add one!</p>'}</div>
+    <div class="sheetlist">${list.filter((w) => !w.extra).map(rowHtml).join('') || '<p class="sub">No worksheets yet. Ask your parent to add one!</p>'}</div>
     <p style="margin:14px 0 0"><button class="brick ghost" type="button" id="back">Back to the pavilion</button></p>
   </section></main>`;
 	app.querySelector('#back').onclick = () => { window.location.hash = 'home'; };

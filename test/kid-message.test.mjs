@@ -13,7 +13,7 @@ const base = { id: 1, body: 'Great <b>work</b> today!', created_at: '2026-12-31T
 // a new message fills the bubble with the reaction buttons
 let h = coachBubbleHtml(base, tip, now);
 assert.ok(messageIsNew(base, now));
-assert.match(h, /Message from Dad/);
+assert.match(h, /Message from your parent/);
 assert.equal((h.match(/data-react=/g) || []).length, 3);
 assert.match(h, /Great &lt;b&gt;work&lt;\/b&gt; today!/, 'the message is escaped');
 assert.doesNotMatch(h, /Coach Stumpy's tip/);
@@ -25,13 +25,13 @@ assert.ok(messageIsNew({ ...base, seen_at: '2026-12-31T09:00:00Z' }, now));
 h = coachBubbleHtml({ ...base, seen_at: '2026-12-31T09:00:00Z', reaction: 'High five' }, tip, now);
 assert.ok(!messageIsNew({ ...base, reaction: 'High five' }, now));
 assert.match(h, /^<div class="from">Coach Stumpy's tip<\/div><div>Read the question twice\.<\/div>/);
-assert.match(h, /<details class="dad-msg"><summary>Dad's message, [^<]*· you said “High five”<\/summary><div>Great &lt;b&gt;work/);
+assert.match(h, /<details class="dad-msg"><summary>Your parent's message, [^<]*· you said “High five”<\/summary><div>Great &lt;b&gt;work/);
 assert.doesNotMatch(h, /data-react=/);
 
 // read more than a day ago without a reaction: folded as well, without a reaction note
 h = coachBubbleHtml({ ...base, seen_at: '2026-12-30T08:00:00Z' }, tip, now);
 assert.match(h, /Coach Stumpy's tip/);
-assert.match(h, /<summary>Dad's message, [^<]*<\/summary>/);
+assert.match(h, /<summary>Your parent's message, [^<]*<\/summary>/);
 assert.doesNotMatch(h, /you said|data-react=/);
 
 // no message at all: just the tip

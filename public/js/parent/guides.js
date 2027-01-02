@@ -53,7 +53,7 @@ export async function renderGuides(el) {
 	const todo = list.filter((g) => !taught[g.week]).sort((a, b) => a.due.localeCompare(b.due) || a.week - b.week);
 	const done = list.filter((g) => taught[g.week]).sort((a, b) => b.week - a.week);
 	el.innerHTML = `<section class="card"><h2>Guides to teach</h2>
-    <p class="sub">Open a guide to read it. Mark it taught once you have gone through it with him.</p>
+    <p class="sub">Open a guide to read it. Mark it taught once you have gone through it with your kid.</p>
     ${todo.map((g) => card(g, null)).join('') || '<p class="empty">All caught up.</p>'}
     ${done.length ? `<details class="guide-done"><summary>Taught (${done.length})</summary>${done.map((g) => card(g, taught[g.week])).join('')}</details>` : ''}</section>`;
 	el.querySelectorAll('details.guide').forEach((d) => d.addEventListener('toggle', () => d.open && loadBody(d)));

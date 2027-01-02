@@ -42,7 +42,7 @@ export async function worksheets() {
 	const live = begin('worksheets');
 	const list = await live(api('/worksheets'));
 	main.innerHTML = `${formHtml()}<section class="card"><h2>Worksheets</h2>
-    <p class="sub">Add a worksheet from the skill's JSON file and its PDF. You can change the mode, clock and runs until it is handed in, move its week and date until he starts it, swap the printable PDF or remove a worksheet. Removing hides it from him; sessions already played stay in the history.</p>
+    <p class="sub">Add a worksheet from the skill's JSON file and its PDF. You can change the mode, clock and runs until it is handed in, move its week and date until your kid starts it, swap the printable PDF or remove a worksheet. Removing hides it from them; sessions already played stay in the history.</p>
     <div class="scroll"><table class="stackt"><thead><tr><th>Worksheet</th><th>Set for</th><th>How</th><th class="num">Questions</th><th>PDF</th><th>Result</th><th></th></tr></thead><tbody>
     ${list.map((w) => `<tr><td data-l="Worksheet"><b>${esc(w.title)}</b><br><small>${w.week ? `Week ${w.week}` : 'No week'}</small>${w.extra ? ' <span class="pill mid">Extra practice</span>' : ''}</td><td data-l="Set for">${setFor(w)}</td>
       <td data-l="How">${how(w)}</td>
@@ -70,7 +70,7 @@ export async function worksheets() {
 		} catch (e) { toast(e.message, 'error'); }
 	}));
 	main.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
-		if (!window.confirm(`Delete "${b.dataset.title}"? He will no longer see it.`)) return;
+		if (!window.confirm(`Delete "${b.dataset.title}"? Your kid will no longer see it.`)) return;
 		try { await api(`/parent/worksheets/${b.dataset.del}`, { method: 'DELETE' }); toast('Deleted', 'ok'); worksheets(); } catch (e) { toast(e.message, 'error'); }
 	}));
 }

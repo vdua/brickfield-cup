@@ -13,13 +13,13 @@ export function weeksText(cost, rate) {
 	else if (w > 10) usual = `about ${plural(Math.round(w / 4.35), 'month')}`;
 	else usual = `about ${plural(Math.round(w), 'week')}`;
 	const best = rate.maxWeek ? Math.max(1, Math.round(cost / rate.maxWeek)) : null;
-	return best ? `${usual} at his usual pace (${plural(best, 'perfect week')})` : `${usual} at his usual pace`;
+	return best ? `${usual} at their usual pace (${plural(best, 'perfect week')})` : `${usual} at their usual pace`;
 }
 
 // the line under the reward shop, in place of the old fixed "15–25 runs a session" guide
 export function priceHint(rate) {
-	if (!rate?.typicalWeek) return 'Once he has played for a week or two, this shows what a usual week earns, to help you set prices.';
+	if (!rate?.typicalWeek) return 'Once your kid has played for a week or two, this shows what a usual week earns, to help you set prices.';
 	const t = rate.typicalWeek;
 	const best = rate.maxWeek ? ` A perfect week this week is up to ${rate.maxWeek} runs.` : '';
-	return `Over the last ${rate.weeks} weeks he earned about ${t} runs a week.${best} A small treat for one good week: about ${round5(t)} runs. A bigger prize for a month of steady play: about ${round5(t * 4)} runs.`;
+	return `Over the last ${rate.weeks} weeks they earned about ${t} runs a week.${best} A small treat for one good week: about ${round5(t)} runs. A bigger prize for a month of steady play: about ${round5(t * 4)} runs.`;
 }

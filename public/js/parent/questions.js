@@ -17,7 +17,7 @@ export async function questions() {
       <label class="wide">Question<textarea name="prompt" required></textarea></label>
       <label class="wide">Options for multiple choice, one per line (leave empty for a typed answer)<textarea name="options" style="min-height:60px"></textarea></label>
       <label>Answer<input name="answer" required placeholder="e.g. 3/8 · or option number"></label>
-      <label class="span3">How to solve it (shown after he answers)<input name="method"></label>
+      <label class="span3">How to solve it (shown after your kid answers)<input name="method"></label>
       <div class="wide row-actions"><button class="btn green" type="submit">Save question</button><button class="btn light" type="reset" id="clearf">Clear</button></div>
       <datalist id="topiclist">${[...new Set(qs.map((q) => q.topic))].map((t) => `<option>${esc(t)}</option>`).join('')}</datalist>
     </form>

@@ -25,7 +25,7 @@ export async function calendar(arg) {
 		? `<p class="sub"><b>Still owed (${c.owed.length}):</b> ${c.owed.map(mission).join(' ')}<br>Reschedule or remove them in the Week plan tab.</p>`
 		: `<p class="sub">Nothing owed from earlier days.</p>`;
 	main.innerHTML = `<section class="card" style="max-width:980px"><h2>Calendar</h2>
-    <p class="sub">All missions by date, across plan weeks (W2 = plan week 2). Grey days are not working days for his streak: a rest day, a holiday, or no mission scheduled. Tap a mission to edit its week.</p>
+    <p class="sub">All missions by date, across plan weeks (W2 = plan week 2). Grey days are not working days for the streak: a rest day, a holiday, or no mission scheduled. Tap a mission to edit its week.</p>
     ${owed}
     <div class="cal-nav"><a class="btn light" href="#calendar/${addDays(c.from, -28)}"><span class="wide-only">Previous </span><span class="narrow-only">← </span>4 weeks</a><a class="btn light" href="#calendar">This week</a><a class="btn light" href="#calendar/${addDays(c.from, 28)}"><span class="wide-only">Next </span>4 weeks<span class="narrow-only"> →</span></a></div>
     <div class="cal">${DOW.map((x) => `<div class="dow">${x}</div>`).join('')}${cells}</div></section>`;

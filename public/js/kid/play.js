@@ -148,7 +148,7 @@ export async function submit(q, given) {
 		o.innerHTML = `<div class="result"><div class="stumps"><i></i><i></i><i></i></div><div class="shout out">OUT!</div>
       <p style="margin:0">You said <b>${esc(q.options ? q.options[Number(given)] : given)}</b>.${replay ? '' : ' This one comes back in Replay.'}</p>
       ${replay && r.answer !== undefined ? `<button class="brick ghost" type="button" id="show">Show answer and working</button><div id="reveal"></div>` : ''}
-      ${replay && r.answer === undefined ? `<p style="margin:6px 0 0">Go through this one with Dad. It stays in Replay until you fix it.</p>` : ''}
+      ${replay && r.answer === undefined ? `<p style="margin:6px 0 0">Go through this one with your parent. It stays in Replay until you fix it.</p>` : ''}
       <p style="margin:10px 0 0;font-weight:800">Honest review: why did I get out?</p>
       <div class="why">
         <button class="brick yellow" type="button" data-m="careless">Silly slip</button>
