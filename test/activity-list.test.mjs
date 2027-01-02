@@ -86,3 +86,17 @@ const fails = activityHtml([
 assert.match(fails, /<time>09:27–09:28<\/time><span>Wrong PIN tried 2 times \(kid\)<\/span>/);
 assert.match(fails, /Signed in and opened the app on mobile/);
 console.log('activity list tests passed');
+
+// an innings retired and resumed later (#22): its minutes are the time played, not the break; it says it carried on
+{
+	const { inningsText, daySummary } = await import(new URL('../public/js/parent/activity-list.js', import.meta.url));
+	const ev = [
+		{ type: 'session_end', detail: '4/4', session_id: 9, created_at: '2026-12-02T10:05:00Z' },
+		{ type: 'session_resume', detail: '180', session_id: 9, created_at: '2026-12-02T10:00:00Z' },
+		{ type: 'session_start', detail: 'practice', session_id: 9, created_at: '2026-12-01T10:00:00Z' },
+	];
+	const t = inningsText(ev);
+	assert.match(t, /8 min/, t);
+	assert.match(t, /carried on after retiring/, t);
+	assert.equal(daySummary(ev.slice(0, 2)), '1 innings, 8 min');
+}

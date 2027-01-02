@@ -11,6 +11,7 @@ export const EVT = {
 	session_start: (d) => `Started ${KIND[d] || d}`,
 	session_end: (d) => `Finished — ${d} correct`,
 	session_quit: (d) => `Retired early ${d}`,
+	session_resume: () => 'Carried on after retiring',
 	page_hidden: (d) => `Switched away from the app (${d})`,
 	page_visible: (d) => `Came back — ${d}`,
 	sound_toggle: (d) => `Sound ${d}`,
@@ -51,6 +52,18 @@ export function foldOpens(list) {
 	return rows;
 }
 
+// ms played in one innings: start to finish, or, after a resume, the seconds already played then plus resume to finish
+// (the break after retiring is not playing time). null while the innings is not finished.
+export function playedMs(events) {
+	const end = events.find((x) => x.type === 'session_end');
+	const start = events.find((x) => x.type === 'session_start');
+	const resume = events.filter((x) => x.type === 'session_resume')
+		.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+	if (!end || !(resume || start)) return null;
+	const from = resume || start;
+	return Math.max(0, Date.parse(end.created_at) - Date.parse(from.created_at)) + (resume ? (Number(resume.detail) || 0) * 1000 : 0);
+}
+
 const times = (n) => (n === 1 ? 'once' : `${n === 2 ? 'twice' : `${n} times`}`);
 const span = (first, last) => (hhmm(first) !== hhmm(last) ? `${hhmm(first)}–${hhmm(last)}` : hhmm(last));
 
@@ -67,7 +80,9 @@ export function inningsText(events) {
 		const note = m && m[2] && !kind.includes(m[2]) ? ` (${esc(m[2])})` : ''; // "paper"; not "extra" on an extra worksheet
 		bits.push(m ? `${m[1]} correct${note}` : esc(end.detail));
 	} else bits.push(of('session_quit') ? 'retired early' : 'not finished');
-	if (start && end) bits.push(`${Math.max(1, Math.round((Date.parse(end.created_at) - Date.parse(start.created_at)) / 60e3))} min`);
+	const ms = playedMs(events);
+	if (ms !== null) bits.push(`${Math.max(1, Math.round(ms / 60e3))} min`);
+	if (events.some((x) => x.type === 'session_resume')) bits.push('carried on after retiring');
 	const away = events.filter((x) => x.type === 'page_hidden').length;
 	if (away) bits.push(`switched away ${times(away)}`);
 	if (/ offline$/.test(String(start?.detail || ''))) bits.push('played offline');
@@ -94,18 +109,17 @@ const SHOWN_DAYS = 7;
 
 // "3 innings, 24 min" (or "no innings"), for a day's summary line
 export function daySummary(list) {
-	const starts = new Map();
-	const ends = new Map();
+	const by = new Map();
 	for (const e of list) {
-		if (e.type === 'session_start') starts.set(e.session_id, Date.parse(e.created_at));
-		if (e.type === 'session_end') ends.set(e.session_id, Date.parse(e.created_at));
+		if (!e.session_id || !['session_start', 'session_end', 'session_resume'].includes(e.type)) continue;
+		if (!by.has(e.session_id)) by.set(e.session_id, []);
+		by.get(e.session_id).push(e);
 	}
-	const ids = new Set([...starts.keys(), ...ends.keys()]);
-	if (!ids.size) return 'no innings';
+	if (!by.size) return 'no innings';
 	let ms = 0;
-	for (const id of ids) if (starts.has(id) && ends.has(id)) ms += Math.max(0, ends.get(id) - starts.get(id));
+	for (const evs of by.values()) ms += playedMs(evs) || 0;
 	const min = Math.round(ms / 60e3);
-	return `${ids.size} innings${min ? `, ${min} min` : ''}`; // innings is the same word for one or many
+	return `${by.size} innings${min ? `, ${min} min` : ''}`; // innings is the same word for one or many
 }
 
 export function activityHtml(events) {

@@ -131,15 +131,24 @@ await call('parent', 'POST', '/api/parent/settings', { rest_days: '' }); // no w
 	assert.equal((await call('kid', 'POST', `/api/session/${first.data.session.id}/answer`, { question_id: q0.id, given: '1', time_ms: 1000 })).status, 200); // one ball, then retire: no finish call
 	const slot = async () => (await call('parent', 'GET', '/api/parent/plan/11')).data.slots.find((x) => x.slot === 'nets1');
 	assert.equal((await slot()).status, 'open', 'a retired innings does not finish the mission');
+	// a day passes before he carries on (#22): the start stays the real start, and the break is not playing time
+	const sid = first.data.session.id;
+	env.DB.exec(`UPDATE sessions SET started_at = strftime('%Y-%m-%dT%H:%M:%fZ', started_at, '-1 day') WHERE id = ${sid}`);
+	const realStart = (await env.DB.prepare('SELECT started_at FROM sessions WHERE id=?').bind(sid).first()).started_at;
 	const again = await call('kid', 'POST', '/api/session/start', { week: 11, slot: 'nets1' });
 	assert.equal(again.status, 200);
 	assert.equal(again.data.session.id, first.data.session.id, 'the same innings carries on');
+	assert.equal(again.data.session.started_at, realStart, 'resume keeps the original start');
+	assert.equal((await env.DB.prepare('SELECT started_at FROM sessions WHERE id=?').bind(sid).first()).started_at, realStart, 'started_at is not reset');
+	assert.equal((await env.DB.prepare("SELECT detail FROM events WHERE session_id=? AND type='session_resume'").bind(sid).first()).detail, '1', 'the resume records the 1 s already played');
 	assert.equal(again.data.prior.length, 1);
 	assert.deepEqual(again.data.questions.map((q) => q.id), first.data.questions.slice(1).map((q) => q.id), 'only the balls not yet played');
 	assert.equal((await call('kid', 'POST', `/api/session/${first.data.session.id}/answer`, { question_id: q0.id, given: '2', time_ms: 1000 })).status, 409, 'a marked answer cannot be changed');
 	for (const q of again.data.questions) await call('kid', 'POST', `/api/session/${again.data.session.id}/answer`, { question_id: q.id, given: '1', time_ms: 1000 });
 	const fin = (await call('kid', 'POST', `/api/session/${again.data.session.id}/finish`, {})).data;
 	assert.equal(fin.session.total, total, 'the finished innings covers every ball');
+	assert.ok(fin.session.duration_s >= 1 && fin.session.duration_s < 60, `the day's break is not counted as play (${fin.session.duration_s} s)`);
+	assert.equal(fin.session.started_at, realStart, 'finish keeps the original start');
 	assert.equal((await slot()).status, 'done');
 	assert.equal((await call('kid', 'POST', '/api/session/start', { week: 11, slot: 'nets1' })).status, 409, 'a finished mission is final');
 	await call('parent', 'DELETE', '/api/parent/plan/11');
