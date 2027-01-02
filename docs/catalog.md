@@ -5,6 +5,7 @@
 | [README.md](../README.md) | Product overview, deploy steps (incl. automatic deploys from GitHub), local run, adding questions |
 | [ASSETS.md](../ASSETS.md) | Optional art and sound slots (Firefly prompts, file names, sizes) |
 | [AGENTS.md](../AGENTS.md) | Rules for coding agents: layout, commands, generated files, Workers limits |
+| [docs/families.md](families.md) | Families, parents and kids: tables, kid_id on per-kid rows, the multi-family migration and how to roll it out (#93) |
 | [docs/worksheets.md](worksheets.md) | Saturday worksheet (Match) upload, PDF + OMR submission, skips, daily stats API; extra practice worksheets |
 | [docs/guides.md](guides.md) | Weekly parent teaching guides: markdown format, `index.json`, due dates, the taught flag, API |
 | [docs/sasmo-plan.md](sasmo-plan.md) | The 19-week SASMO prep plan: weekly rhythm, roadmap, books, assessment and tracker |

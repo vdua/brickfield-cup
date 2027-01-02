@@ -72,4 +72,5 @@ db.prepare('UPDATE badges SET earned_at=(SELECT MAX(ended_at) FROM sessions)').r
 db.prepare('INSERT INTO messages(body, created_at, seen_at, reaction) VALUES (?, ?, ?, ?)').run("Superb diagnostic, champ! Fractions week starts Saturday — let's smash it.", new Date(Date.now() - 6 * 864e5).toISOString(), new Date(Date.now() - 6 * 864e5 + 3600e3).toISOString(), 'High five');
 db.prepare("UPDATE settings SET value='2' WHERE key='week_override'").run();
 db.prepare("UPDATE settings SET value='Champ' WHERE key='player_name'").run();
+db.prepare("UPDATE kids SET week_override=2, display_name='Champ' WHERE id=1").run(); // kids mirrors the per-kid settings (#93)
 console.log('demo data ready:', db.prepare('SELECT COUNT(*) n, SUM(runs) r FROM sessions').get());

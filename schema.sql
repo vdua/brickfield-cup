@@ -4,6 +4,45 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL
 );
 
+-- Families (issue #93). A kid belongs to one family; every parent of the family sees every kid in it.
+-- Personal data is limited to names (and, with logins, parents' email addresses): no birth dates or photos.
+-- Per-kid rows carry kid_id. Its DEFAULT 1 only keeps code from before the multi-family migration working while
+-- that migration is rolled out; the app always sets kid_id itself (DEFAULT_KID in lib/api/family.js for now).
+CREATE TABLE IF NOT EXISTS families (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS parents (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  display_name TEXT NOT NULL,
+  created_at   TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS family_parents (
+  family_id  INTEGER NOT NULL,
+  parent_id  INTEGER NOT NULL,
+  role       TEXT    NOT NULL DEFAULT 'parent',   -- owner | parent
+  created_at TEXT    NOT NULL,
+  PRIMARY KEY (family_id, parent_id)
+);
+CREATE INDEX IF NOT EXISTS idx_fp_parent ON family_parents(parent_id);
+-- Per-kid settings. Until the API is scoped by kid (#94) the app still reads them from `settings`, and a settings
+-- save writes both.
+CREATE TABLE IF NOT EXISTS kids (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  family_id      INTEGER NOT NULL,
+  display_name   TEXT    NOT NULL,
+  team_name      TEXT    NOT NULL DEFAULT '',
+  start_date     TEXT    NOT NULL,
+  week_override  INTEGER NOT NULL DEFAULT 0,
+  daily_goal_min INTEGER NOT NULL DEFAULT 30,
+  rest_days      TEXT    NOT NULL DEFAULT '',
+  show_solutions INTEGER NOT NULL DEFAULT 0,
+  archived       INTEGER NOT NULL DEFAULT 0,
+  created_at     TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_kids_family ON kids(family_id);
+
 CREATE TABLE IF NOT EXISTS questions (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   week       INTEGER NOT NULL DEFAULT 0,          -- 0 = any week
@@ -68,10 +107,13 @@ CREATE TABLE IF NOT EXISTS sessions (
   worksheet_id INTEGER,
   late         INTEGER NOT NULL DEFAULT 0, -- worksheet handed in after its time limit: no runs, no badges, not a streak day
   extra        INTEGER NOT NULL DEFAULT 0, -- 1: an extra worksheet sitting; left out of runs, wickets, streak, byes and badges
-  slot         TEXT                       -- weekly mission slot this session completes (see week_slots), NULL for extras
+  slot         TEXT,                      -- weekly mission slot this session completes (see week_slots), NULL for extras
+  kid_id       INTEGER NOT NULL DEFAULT 1 -- the kid who played it (see kids)
 );
 CREATE INDEX IF NOT EXISTS idx_s_week ON sessions(week, kind);
 CREATE INDEX IF NOT EXISTS idx_s_ended ON sessions(ended_at);
+CREATE INDEX IF NOT EXISTS idx_s_kid_week ON sessions(kid_id, week, kind);
+CREATE INDEX IF NOT EXISTS idx_s_kid_ended ON sessions(kid_id, ended_at);
 
 CREATE TABLE IF NOT EXISTS attempts (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -93,13 +135,17 @@ CREATE TABLE IF NOT EXISTS events (
   type       TEXT NOT NULL,
   detail     TEXT,
   session_id INTEGER,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  kid_id     INTEGER DEFAULT 1                    -- NULL for site events with no kid (logins)
 );
 CREATE INDEX IF NOT EXISTS idx_e_created ON events(created_at);
+CREATE INDEX IF NOT EXISTS idx_e_kid ON events(kid_id, created_at);
 
 CREATE TABLE IF NOT EXISTS badges (
-  code      TEXT PRIMARY KEY,
-  earned_at TEXT NOT NULL
+  kid_id    INTEGER NOT NULL DEFAULT 1,
+  code      TEXT NOT NULL,
+  earned_at TEXT NOT NULL,
+  PRIMARY KEY (kid_id, code)
 );
 
 CREATE TABLE IF NOT EXISTS rewards (
@@ -108,32 +154,43 @@ CREATE TABLE IF NOT EXISTS rewards (
   cost         INTEGER NOT NULL,
   status       TEXT    NOT NULL DEFAULT 'available',  -- available | requested | approved | archived
   requested_at TEXT,
-  approved_at  TEXT
+  approved_at  TEXT,
+  kid_id       INTEGER NOT NULL DEFAULT 1
 );
+CREATE INDEX IF NOT EXISTS idx_rw_kid ON rewards(kid_id);
 
 CREATE TABLE IF NOT EXISTS messages (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   body       TEXT NOT NULL,
   created_at TEXT NOT NULL,
   seen_at    TEXT,
-  reaction   TEXT
+  reaction   TEXT,
+  kid_id     INTEGER NOT NULL DEFAULT 1
 );
+CREATE INDEX IF NOT EXISTS idx_m_kid ON messages(kid_id);
 
 -- Regularity: parent-set holidays (nothing can be played) and the bonus paid on each working day's first finished session.
+-- Holidays are per kid: parents set them and they can differ between their own kids.
 CREATE TABLE IF NOT EXISTS holidays (
-  day        TEXT PRIMARY KEY,                    -- IST day, YYYY-MM-DD
+  kid_id     INTEGER NOT NULL DEFAULT 1,
+  day        TEXT NOT NULL,                       -- IST day, YYYY-MM-DD
   note       TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (kid_id, day)
 );
 -- Weekly rest days the parent cancelled on the day itself (Parent > Overview > Due today): that day is a normal day.
 CREATE TABLE IF NOT EXISTS rest_cancels (
-  day        TEXT PRIMARY KEY,                    -- IST day, YYYY-MM-DD
-  created_at TEXT NOT NULL
+  kid_id     INTEGER NOT NULL DEFAULT 1,
+  day        TEXT NOT NULL,                       -- IST day, YYYY-MM-DD
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (kid_id, day)
 );
 CREATE TABLE IF NOT EXISTS daily_bonus (
-  day        TEXT PRIMARY KEY,
+  kid_id     INTEGER NOT NULL DEFAULT 1,
+  day        TEXT NOT NULL,
   runs       INTEGER NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (kid_id, day)
 );
 -- Every all out (10 wickets) costs runs. One row per session that completed one or more; totals subtract the sum.
 CREATE TABLE IF NOT EXISTS all_outs (
@@ -145,17 +202,20 @@ CREATE TABLE IF NOT EXISTS all_outs (
 
 -- The parent publishes a week once; each mission slot then opens on its day (past slots stay playable, future ones never are).
 CREATE TABLE IF NOT EXISTS week_slots (
+  kid_id       INTEGER NOT NULL DEFAULT 1,
   week         INTEGER NOT NULL,
   slot         TEXT    NOT NULL,                  -- nets1 | nets2 | nets3 | puzzle | toss | match | over
   day          TEXT    NOT NULL,                  -- IST day, YYYY-MM-DD
   published_at TEXT    NOT NULL,
-  PRIMARY KEY (week, slot)
+  PRIMARY KEY (kid_id, week, slot)
 );
 
 -- Parent teaching guides live as markdown in public/guides/; this only records which week's guide has been taught.
 CREATE TABLE IF NOT EXISTS guide_status (
-  week      INTEGER PRIMARY KEY,
-  taught_at TEXT NOT NULL
+  kid_id    INTEGER NOT NULL DEFAULT 1,
+  week      INTEGER NOT NULL,
+  taught_at TEXT NOT NULL,
+  PRIMARY KEY (kid_id, week)
 );
 
 INSERT OR IGNORE INTO settings(key, value) VALUES
@@ -174,11 +234,28 @@ INSERT INTO rewards(title, cost)
 INSERT INTO rewards(title, cost)
   SELECT 'New brick set', 1500 WHERE (SELECT COUNT(*) FROM rewards) = 2;
 
+-- Family 1, parent 1 and kid 1 (the kid's settings copied from the rows above).
+INSERT OR IGNORE INTO families(id, name, created_at) VALUES (1, 'Family 1', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+INSERT OR IGNORE INTO parents(id, display_name, created_at) VALUES (1, 'Parent', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+INSERT OR IGNORE INTO family_parents(family_id, parent_id, role, created_at) VALUES (1, 1, 'owner', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+INSERT OR IGNORE INTO kids(id, family_id, display_name, team_name, start_date, week_override, daily_goal_min, rest_days, show_solutions, created_at)
+SELECT 1, 1,
+  COALESCE((SELECT value FROM settings WHERE key = 'player_name'), 'Champ'),
+  COALESCE((SELECT value FROM settings WHERE key = 'team_name'), ''),
+  COALESCE((SELECT value FROM settings WHERE key = 'start_date'), '2026-11-23'),
+  COALESCE((SELECT value FROM settings WHERE key = 'week_override'), 0),
+  COALESCE((SELECT value FROM settings WHERE key = 'daily_goal_min'), 30),
+  COALESCE((SELECT value FROM settings WHERE key = 'rest_days'), ''),
+  COALESCE((SELECT value FROM settings WHERE key = 'show_solutions'), 0),
+  strftime('%Y-%m-%dT%H:%M:%fZ', 'now');
+
 -- Innings played offline on the phone and synced back (see lib/api/offline-sync.js): one row per client id, so a
 -- repeated sync never counts an innings twice.
 CREATE TABLE IF NOT EXISTS offline_innings (
   client_id  TEXT PRIMARY KEY,
   session_id INTEGER,
   status     TEXT NOT NULL,   -- pending | saved | practice | rejected
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  kid_id     INTEGER NOT NULL DEFAULT 1
 );
+CREATE INDEX IF NOT EXISTS idx_oi_kid ON offline_innings(kid_id);
