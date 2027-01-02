@@ -1,8 +1,10 @@
 // Uploads bank questions to a running Brickfield Cup site through POST /api/parent/questions/import, then any twins
 // (k "twin") through POST /api/parent/questions/twins, which links each one to its original by the prompt in "of".
 // Questions already there (same kind, week and prompt) are skipped by the server, so re-running is safe.
-// usage: PARENT_PIN=xxxx node scripts/upload-questions.mjs BASE_URL FILE.json [--week N] [--dry-run]
-//   e.g. PARENT_PIN=9999 node scripts/upload-questions.mjs http://localhost:8788 data/questions.json --week 4
+// usage: BRICKFIELD_EMAIL=... BRICKFIELD_PASSWORD=... node scripts/upload-questions.mjs BASE_URL FILE.json [--week N] [--dry-run]
+//   e.g. BRICKFIELD_EMAIL=parent@example.com BRICKFIELD_PASSWORD=brickfield-demo \
+//        node scripts/upload-questions.mjs http://localhost:8788 data/questions.json --week 4   (demo login of dev:node)
+// It signs in as a parent with that email and password (issue #95); the password is read from the environment only.
 // FILE is an array in the short-key format of data/questions.json (w, k, t, d, q, a, o, m); extra keys such as c are ignored.
 import { readFileSync } from 'node:fs';
 
@@ -11,8 +13,11 @@ const flag = (name) => { const i = args.indexOf(name); return i < 0 ? null : arg
 const week = flag('--week');
 const dry = flag('--dry-run') !== null;
 const [base, file] = args;
-const pin = process.env.PARENT_PIN;
-if (!base || !file || (!pin && !dry)) { console.error('usage: PARENT_PIN=xxxx node scripts/upload-questions.mjs BASE_URL FILE.json [--week N] [--dry-run]'); process.exit(2); }
+const { BRICKFIELD_EMAIL: email, BRICKFIELD_PASSWORD: password } = process.env;
+if (!base || !file || ((!email || !password) && !dry)) {
+	console.error('usage: BRICKFIELD_EMAIL=... BRICKFIELD_PASSWORD=... node scripts/upload-questions.mjs BASE_URL FILE.json [--week N] [--dry-run]');
+	process.exit(2);
+}
 
 let qs = JSON.parse(readFileSync(file, 'utf8'));
 if (week !== null) qs = qs.filter((q) => String(q.w ?? q.week) === String(week));
@@ -24,14 +29,14 @@ if (dry) process.exit(0);
 let cookie = '';
 const call = async (method, path, body) => {
 	const r = await fetch(`${base}/api${path}`, { method, headers: { 'content-type': 'application/json', cookie }, body: body && JSON.stringify(body) });
-	const sc = r.headers.get('set-cookie');
+	const [sc] = r.headers.getSetCookie();
 	if (sc) [cookie] = sc.split(';');
 	const data = await r.json().catch(() => ({}));
 	if (!r.ok) throw new Error(`${method} ${path}: ${r.status} ${data.error || ''}`);
 	return data;
 };
 try {
-	await call('POST', '/login', { role: 'parent', pin });
+	await call('POST', '/login', { role: 'parent', email, password });
 	const isTwin = (q) => (q.k ?? q.kind) === 'twin';
 	const bank = qs.filter((q) => !isTwin(q));
 	const twins = qs.filter(isTwin);

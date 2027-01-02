@@ -1,4 +1,6 @@
 # Copy to .dev.vars for local `npm run dev` (never commit .dev.vars)
 SESSION_SECRET=change-me-to-a-long-random-string
-KID_PIN=1234
-PARENT_PIN=9999
+# A fresh local database has no logins yet. To create the parent's login once on the parent sign-in page, uncomment
+# PARENT_PIN (and KID_PIN for the kid's first PIN), do the setup, then comment them out again. Neither signs anyone in.
+# PARENT_PIN=9999
+# KID_PIN=1234

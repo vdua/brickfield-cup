@@ -6,7 +6,7 @@ The Brickfield Cup installs on an Android phone or tablet as an app, straight fr
 1. Open the site in **Chrome** on the phone (`https://brickfield-cup.pages.dev`).
 2. Tap **Install the app on this phone** under the PIN pad, or use Chrome's menu (⋮) → **Install app** / **Add to Home screen**.
 3. Confirm **Install**. The Coach icon appears in the app drawer and on the home screen.
-4. Open it and sign in with the PIN once; the sign-in lasts like it does in Chrome.
+4. A parent sets the phone up once (sign in on it, **Settings → Devices → Set up this device**); then the kid signs in with their PIN. The sign-in lasts like it does in Chrome.
 
 Long-press the icon for two shortcuts: **Play** and **Parent dashboard**.
 
