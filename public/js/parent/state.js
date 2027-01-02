@@ -3,7 +3,7 @@ import { topTabsHtml, barHtml, sheetHtml, sectionTitle } from './nav.js';
 
 export const main = document.getElementById('main');
 export const tabs = document.getElementById('tabs');
-export const ctx = { OV: null, pending: 0 }; // OV: cached /api/parent/overview, pending: reward requests waiting
+export const ctx = { OV: null, pending: 0, nav: 0 }; // OV: cached /api/parent/overview, pending: reward requests waiting, nav: navigation count
 export const KIND = { diagnostic: 'Diagnostic', before: 'Before-check', after: 'After-check', practice: 'Practice', puzzle: 'Puzzles', worksheet: 'Worksheet', revision: 'Replay (mistakes)', mock: 'Mock', twin: 'Twin (Replay only)' };
 export const MISTAKE = { careless: 'Silly slip', method: "Didn't know how", misread: 'Misread', guess: 'Guessed', untagged: 'Not tagged' };
 export const MCOL = { careless: '#f08c00', method: '#1c7ed6', misread: '#e03131', guess: '#7048e8', untagged: '#ced4da' };
@@ -38,4 +38,22 @@ export function renderTabs(active) {
 			if (e.target === sheet && (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right)) sheet.close();
 		};
 	}
+}
+
+// A section's data can arrive after the parent has already moved on (tapped another tab, or opened another week).
+// begin(name) marks the section as shown and returns live(promise): it waits for a load and then throws Stale if this
+// section is no longer the one on screen, so a late answer never draws over the newer page. route() and the
+// unhandledrejection handler in parent.js ignore Stale.
+export class Stale extends Error {
+	constructor() { super('stale page load'); this.stale = true; }
+}
+const sectionNow = () => (window.location.hash.slice(1) || 'overview').split('/')[0];
+export function begin(name) {
+	renderTabs(name);
+	const nav = ctx.nav;
+	return async (promise) => {
+		const r = await promise;
+		if (nav !== ctx.nav || sectionNow() !== name) throw new Stale();
+		return r;
+	};
 }

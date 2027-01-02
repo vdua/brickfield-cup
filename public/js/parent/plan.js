@@ -1,6 +1,6 @@
 // "Week plan": publish a week once, then each mission opens on its day. Dates can be changed, and Nets or Spin puzzles added or removed, before or after publishing.
 import { api, esc, toast } from '/js/common.js';
-import { main, renderTabs } from './state.js';
+import { main, begin } from './state.js';
 
 const STATUS = {
 	unpublished: ['Not published', ''],
@@ -14,9 +14,9 @@ const STATUS = {
 };
 
 export async function plan(arg) {
-	renderTabs('plan');
+	const live = begin('plan');
 	const asked = Number(arg) ? Math.max(1, Math.min(19, Number(arg))) : 0; // 0 = the current week
-	const w = await api(`/parent/plan/${asked}`);
+	const w = await live(api(`/parent/plan/${asked}`));
 	const { week } = w;
 	const row = (x) => {
 		const [text, cls] = x.late && x.status === 'done' ? ['Done late (mission failed)', 'bad'] : STATUS[x.status];

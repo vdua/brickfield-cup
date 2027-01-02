@@ -85,6 +85,7 @@ export async function overview() {
 	await Promise.all(Object.keys(REGIONS).map(async (part) => {
 		try {
 			got[part] = await api(`/parent/overview/${part}`);
+			if (!root.isConnected) return; // the parent has moved to another tab: don't touch the tabs or shared state
 			paint[part](got[part]);
 		} catch (err) {
 			for (const id of REGIONS[part]) put(id, `<span class="sub">Could not load: ${esc(err.message)}</span>`);

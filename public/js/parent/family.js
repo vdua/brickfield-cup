@@ -1,9 +1,10 @@
 import { api, esc, toast, fmtWhen } from '/js/common.js';
-import { main, ctx, renderTabs } from './state.js';
+import { main, ctx, renderTabs, begin } from './state.js';
 
 // ---------------- messages & rewards ----------------
 export async function family() {
-	const [msgs, rewards] = await Promise.all([api('/parent/messages'), api('/parent/rewards')]);
+	const live = begin('family');
+	const [msgs, rewards] = await live(Promise.all([api('/parent/messages'), api('/parent/rewards')]));
 	ctx.pending = rewards.filter((r) => r.status === 'requested').length;
 	renderTabs('family');
 	main.innerHTML = `<div class="grid2">
@@ -27,8 +28,8 @@ export async function family() {
 
 // ---------------- settings ----------------
 export async function settings() {
-	renderTabs('settings');
-	const [s, holidays] = await Promise.all([api('/parent/settings'), api('/parent/holidays')]); // s.week = the plan week right now
+	const live = begin('settings');
+	const [s, holidays] = await live(Promise.all([api('/parent/settings'), api('/parent/holidays')])); // s.week = the plan week right now
 	main.innerHTML = `<section class="card" style="max-width:640px"><h2>Settings</h2><p class="sub">The week moves on automatically every Monday from the start date. Set an override to hold or skip a week (0 = automatic).</p>
   <form id="sf" style="display:grid;gap:12px">
     <label class="field">His name (shown in the app)<input name="player_name" value="${esc(s.player_name)}"></label>
