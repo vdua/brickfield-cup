@@ -6,6 +6,7 @@ import { extrasHtml } from './extras-list.js';
 import { inningsRowHtml } from './innings.js';
 import { store, syncNow, refreshPack } from './offline-store.js';
 import { offlineHome } from './offline-home.js';
+import { coachBubbleHtml, messageIsNew } from './coach-msg.js';
 
 // ---------- top scoreboard ----------
 export function renderBar() {
@@ -146,10 +147,8 @@ export async function home() {
 
     <section class="panel">
       <div class="coach">
-        <div class="bot" data-asset="/assets/coach.webp" aria-label="Coach Stumpy">${coachSVG(msg && !msg.seen_at ? 'wow' : 'happy')}</div>
-        <div class="bubble">${msg ? `<div class="from">Message from Dad · ${fmtWhen(msg.created_at)}</div><div>${esc(msg.body)}</div>
-          <div class="reacts">${['Thanks!', 'High five', "Let's go!"].map((r) => `<button type="button" data-react="${r}" class="${msg.reaction === r ? 'on' : ''}">${r}</button>`).join('')}</div>`
-		: `<div class="from">Coach Stumpy's tip</div><div>${esc(tip)}</div>`}</div>
+        <div class="bot" data-asset="/assets/coach.webp" aria-label="Coach Stumpy">${coachSVG(messageIsNew(msg) && !msg.seen_at ? 'wow' : 'happy')}</div>
+        <div class="bubble">${coachBubbleHtml(msg, tip)}</div>
       </div>
     </section>
 

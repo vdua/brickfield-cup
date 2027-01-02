@@ -1,14 +1,14 @@
 // Daily view: minutes, score and skips per day (GET /api/parent/daily), newest first.
 import { api } from '/js/common.js';
-import { main, pct, level, renderTabs } from './state.js';
+import { main, pct, level, begin } from './state.js';
 
 const dayText = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', {
 	weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
 });
 
 export async function daily() {
-	renderTabs('daily');
-	const days = (await api('/parent/daily?days=30')).slice().reverse();
+	const live = begin('daily');
+	const days = (await live(api('/parent/daily?days=30'))).slice().reverse();
 	main.innerHTML = `<section class="card"><h2>Day by day</h2>
     <p class="sub">The last 30 days he played, India time. Time counts every sitting, on screen or paper. Skips are blank answers and questions never reached.</p>
     <div class="scroll"><table class="stackt"><thead><tr><th>Day</th><th class="num">Minutes</th><th class="num">Sessions</th><th class="num">On paper</th><th class="num">Score</th><th class="num">Skipped</th></tr></thead><tbody>

@@ -1,7 +1,7 @@
 // Error notebook: one card per question he got wrong (a question and its twins together), newest miss first, with
 // when he missed it and every later try, India time. "Fixed" follows Replay's rule, so a right twin counts.
 import { api, esc, fmtDur, fmtWhen } from '/js/common.js';
-import { main, KIND, MISTAKE, renderTabs } from './state.js';
+import { main, KIND, MISTAKE, begin } from './state.js';
 
 const where = (t) => `${t.kind === 'revision' ? 'Replay' : KIND[t.kind] || t.kind}, week ${t.week}${t.source === 'paper' ? ', paper' : ''}`;
 const said = (v, skipped) => (skipped || v === null ? 'left it blank' : `said <b>${esc(v)}</b>`);
@@ -33,8 +33,8 @@ function card(r) {
 }
 
 export async function errors() {
-	renderTabs('errors');
-	const rows = await api('/parent/errors');
+	const live = begin('errors');
+	const rows = await live(api('/parent/errors'));
 	const topics = [...new Set(rows.map((r) => r.topic))].sort();
 	main.innerHTML = `<section class="card"><h2>Error notebook</h2><p class="sub">Every question he got wrong, with when and what he answered. Tap a card for the answer, working and each try since (India time; tap a try to open its session). “Fixed” means he later got it, or a twin of it, right. Use it for weekend review.</p>
     <div class="filters">

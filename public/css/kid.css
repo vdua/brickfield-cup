@@ -91,6 +91,8 @@ main.home { max-width: 1180px; margin: 0 auto; padding: 18px max(3vw, 14px) 60px
 .reacts { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .reacts button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; min-height: 40px; font-weight: 700; }
 .reacts button.on { background: var(--yellow); }
+.dad-msg { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 14px; }
+.dad-msg summary { cursor: pointer; color: var(--muted); font-weight: 700; min-height: 32px; } .dad-msg div { margin-top: 4px; }
 
 .goal { display: flex; align-items: center; gap: 14px; }
 .ring { --p: 0; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; flex: none;

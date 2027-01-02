@@ -1,6 +1,6 @@
 // Calendar: a Monday-to-Sunday grid of every mission of every plan week, plus what is still owed. Edit dates in the Week plan tab.
 import { api, esc } from '/js/common.js';
-import { main, renderTabs } from './state.js';
+import { main, begin } from './state.js';
 
 const STATUS = { locked: ['Later', ''], open: ['Today', 'mid'], missed: ['Missed', 'bad'], lapsed: ['Lapsed', 'bad'], done: ['Done', 'good'], skip: ['Skipped', ''], na: ['No content', ''] };
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -13,8 +13,8 @@ const mission = (x) => {
 const offText = (o) => (o === 'nothing scheduled' ? 'No mission' : o.replace(/^holiday: ?/, 'Holiday: ').replace(/^./, (m) => m.toUpperCase()));
 
 export async function calendar(arg) {
-	renderTabs('calendar');
-	const c = await api(`/parent/calendar${/^\d{4}-\d{2}-\d{2}$/.test(arg || '') ? `?from=${arg}` : ''}`);
+	const live = begin('calendar');
+	const c = await live(api(`/parent/calendar${/^\d{4}-\d{2}-\d{2}$/.test(arg || '') ? `?from=${arg}` : ''}`));
 	const cells = c.days.map((d, i) => {
 		const head = i % 7 === 0 ? `<div class="wk">${fmt(d.day, { day: 'numeric', month: 'short' })} – ${fmt(addDays(d.day, 6), { day: 'numeric', month: 'short' })}</div>` : '';
 		return `${head}<div class="cell ${d.off ? 'off' : ''} ${d.today ? 'today' : ''}">
