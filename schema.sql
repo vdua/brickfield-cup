@@ -13,11 +13,16 @@ CREATE TABLE IF NOT EXISTS families (
   name       TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+-- Logins (issue #95): a parent signs in with email + password; a kid with their own PIN, only on a device a parent set
+-- up (devices). Hashes are pbkdf2$<iterations>$<salt>$<hash> (lib/api/passwords.js); emails are stored lower-cased.
 CREATE TABLE IF NOT EXISTS parents (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  display_name TEXT NOT NULL,
-  created_at   TEXT NOT NULL
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  display_name  TEXT NOT NULL,
+  created_at    TEXT NOT NULL,
+  email         TEXT,
+  password_hash TEXT
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_parents_email ON parents(email);
 CREATE TABLE IF NOT EXISTS family_parents (
   family_id  INTEGER NOT NULL,
   parent_id  INTEGER NOT NULL,
@@ -39,9 +44,30 @@ CREATE TABLE IF NOT EXISTS kids (
   rest_days      TEXT    NOT NULL DEFAULT '',
   show_solutions INTEGER NOT NULL DEFAULT 0,
   archived       INTEGER NOT NULL DEFAULT 0,
-  created_at     TEXT    NOT NULL
+  created_at     TEXT    NOT NULL,
+  pin_hash       TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_kids_family ON kids(family_id);
+-- A kid's phone or tablet, set up by a parent who signed in on it. The browser keeps <id>.<token> in the bc_dev
+-- cookie; only the token's SHA-256 is stored. A kid PIN works only with a device cookie that is not revoked.
+CREATE TABLE IF NOT EXISTS devices (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  kid_id       INTEGER NOT NULL,
+  token_hash   TEXT    NOT NULL UNIQUE,
+  label        TEXT,
+  created_by   INTEGER,                           -- the parent who set it up
+  created_at   TEXT    NOT NULL,
+  last_seen_at TEXT,
+  revoked_at   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_devices_kid ON devices(kid_id);
+-- Wrong passwords and PINs, one row each, for throttling per account or device (lib/api/throttle.js). key is
+-- parent:<id>, device:<id>, setup, or email:<first 16 hex of SHA-256> for an unknown email (never the email itself).
+CREATE TABLE IF NOT EXISTS login_failures (
+  key        TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_lf_key ON login_failures(key, created_at);
 
 CREATE TABLE IF NOT EXISTS questions (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -136,7 +162,7 @@ CREATE TABLE IF NOT EXISTS events (
   detail     TEXT,
   session_id INTEGER,
   created_at TEXT NOT NULL,
-  kid_id     INTEGER DEFAULT 1                    -- NULL for site events with no kid (logins)
+  kid_id     INTEGER DEFAULT 1                    -- every event has a kid since #95 (older rows could be NULL)
 );
 CREATE INDEX IF NOT EXISTS idx_e_created ON events(created_at);
 CREATE INDEX IF NOT EXISTS idx_e_kid ON events(kid_id, created_at);

@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { makeEnv } from './dev-server.mjs';
-import { handle } from '../lib/api.js';
+import { client, signIn } from './helpers/login.mjs';
 import { mdToJson } from '../scripts/content-md-to-json.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/questions.sample.json', import.meta.url), 'utf8'));
@@ -15,18 +15,13 @@ const script = new URL('../scripts/content-md-to-json.mjs', import.meta.url).pat
 async function freshApp() {
 	const env = makeEnv(':memory:');
 	env.DB.exec('DELETE FROM questions');
-	const cookie = { kid: '', parent: '' };
-	const call = async (who, method, path, body) => {
-		const r = await handle(new Request(`http://localhost${path}`, {
-			method, headers: { 'content-type': 'application/json', cookie: cookie[who] || '' }, body: body ? JSON.stringify(body) : undefined,
-		}), env);
-		const sc = r.headers.get('set-cookie');
-		if (sc && who) [cookie[who]] = sc.split(';');
-		const text = await r.text();
-		return { status: r.status, type: r.headers.get('content-type'), text, data: text.startsWith('{') || text.startsWith('[') ? JSON.parse(text) : null };
+	const raw = client(env);
+	const call = async (...args) => {
+		const r = await raw(...args);
+		const text = typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
+		return { status: r.status, type: r.headers.get('content-type'), text, data: typeof r.data === 'string' ? null : r.data };
 	};
-	await call('kid', 'POST', '/api/login', { role: 'kid', pin: '1234' });
-	await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' });
+	await signIn(raw);
 	return { env, call };
 }
 const ok = (r) => { assert.equal(r.status, 200, r.text); return r.data; };

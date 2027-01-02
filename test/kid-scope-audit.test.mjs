@@ -47,7 +47,6 @@ const ALLOWED = {
 	],
 	'resume.js': [['FROM attempts WHERE session_id=?', 'answers of a session looked up for the kid']],
 	'routes-kid.js': [
-		["FROM events WHERE type='login_fail'", 'login throttle: site-wide until per-account logins (#95)'],
 		['FROM attempts WHERE session_id=? AND question_id=?', 'answers of a session looked up for the kid'],
 		['INSERT INTO attempts', 'answer to a session looked up for the kid'],
 		['UPDATE attempts SET mistake=?', 'an answer looked up (joined to sessions) for the kid'],
@@ -151,7 +150,9 @@ assert.ok(calls > 100, 'found the calls');
 assert.deepEqual(badCalls, [], `calls that don't pass the kid:\n${badCalls.join('\n')}`);
 
 // 3. route modules called with an object get kidId, except those that only touch shared content
-const SHARED_ONLY = ['worksheetParentRoutes', 'twinParentRoutes', 'contentParentRoutes'];
+// publicRoutes (login.js, setup.js) runs before anyone is signed in, so there is no request kid yet: the only per-kid
+// row it writes is the login event, with the kid that login opens on (checked by part 1 like any other SQL).
+const SHARED_ONLY = ['worksheetParentRoutes', 'twinParentRoutes', 'contentParentRoutes', 'publicRoutes'];
 const missingKid = [];
 for (const f of ['routes-kid.js', 'routes-parent.js', 'index.js']) {
 	walk(ast[f], (n) => {

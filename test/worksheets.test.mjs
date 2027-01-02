@@ -1,20 +1,11 @@
 // Worksheet play: drafts, resume with the real start time, handing in once, runs paid at the end.
 import assert from 'node:assert/strict';
 import { makeEnv } from './dev-server.mjs';
-import { handle } from '../lib/api.js';
+import { client, signIn } from './helpers/login.mjs';
 
 const env = makeEnv(':memory:');
-const cookie = { kid: '', parent: '' };
-async function call(who, method, path, body) {
-	const r = await handle(new Request(`http://localhost${path}`, {
-		method, headers: { 'content-type': 'application/json', cookie: cookie[who] || '' }, body: body ? JSON.stringify(body) : undefined,
-	}), env);
-	const sc = r.headers.get('set-cookie');
-	if (sc && who) [cookie[who]] = sc.split(';');
-	return { status: r.status, data: await r.json() };
-}
-await call('kid', 'POST', '/api/login', { role: 'kid', pin: '1234' });
-await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' });
+const call = client(env);
+await signIn(call);
 await call('parent', 'POST', '/api/parent/settings', { rest_days: '' }); // no weekly rest day, so the result does not depend on the weekday the test runs
 const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 

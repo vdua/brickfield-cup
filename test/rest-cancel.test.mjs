@@ -1,24 +1,15 @@
 // Cancelling today's weekly rest day from the parent dashboard: node test/rest-cancel.test.mjs
 import assert from 'node:assert/strict';
 import { makeEnv } from './dev-server.mjs';
-import { handle } from '../lib/api.js';
+import { client, signIn } from './helpers/login.mjs';
 import { restRules } from '../lib/api/rest.js';
 
 const env = makeEnv(':memory:');
-const cookie = { kid: '', parent: '' };
-async function call(who, method, path, body) {
-	const r = await handle(new Request(`http://localhost${path}`, {
-		method, headers: { 'content-type': 'application/json', cookie: cookie[who] || '' }, body: body ? JSON.stringify(body) : undefined,
-	}), env);
-	const sc = r.headers.get('set-cookie');
-	if (sc && who) [cookie[who]] = sc.split(';');
-	return { status: r.status, data: await r.json() };
-}
+const call = client(env);
 const addDay = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10); // IST
 const dow = new Date(`${today}T00:00:00Z`).getUTCDay();
-await call('kid', 'POST', '/api/login', { role: 'kid', pin: '1234' });
-await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' });
+await signIn(call);
 
 const restToday = () => call('parent', 'GET', '/api/parent/rest-today');
 const cancel = () => call('parent', 'POST', '/api/parent/rest-today/cancel');

@@ -1,24 +1,15 @@
 // Flexible missions and working days: node test/plan.test.mjs
 import assert from 'node:assert/strict';
 import { makeEnv } from './dev-server.mjs';
-import { handle } from '../lib/api.js';
+import { client, signIn } from './helpers/login.mjs';
 import { workdayRules } from '../lib/api/streak.js';
 import { dueWarnings } from '../lib/api/due-today.js';
 
 const env = makeEnv(':memory:');
-const cookie = {};
-async function call(who, method, path, body) {
-	const r = await handle(new Request(`http://localhost${path}`, {
-		method, headers: { 'content-type': 'application/json', cookie: cookie[who] || '' }, body: body ? JSON.stringify(body) : undefined,
-	}), env);
-	const sc = r.headers.get('set-cookie');
-	if (sc && who) [cookie[who]] = sc.split(';');
-	return { status: r.status, data: await r.json() };
-}
+const call = client(env);
 const addDay = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const t0 = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10); // today, IST
-assert.equal((await call('kid', 'POST', '/api/login', { role: 'kid', pin: '1234' })).status, 200);
-assert.equal((await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' })).status, 200);
+await signIn(call);
 await call('parent', 'POST', '/api/parent/settings', { rest_days: '' }); // no weekly rest day, so the result does not depend on the weekday the test runs
 
 // flexible missions: extra Nets/Spin puzzles, removal, one Toss/Match/Super over per week, and what the kid sees across weeks

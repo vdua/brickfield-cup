@@ -47,6 +47,13 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .pad .brick { padding: 8px 0; font-size: 22px; font-weight: 800; }
 .login .card { background: var(--card); border-radius: 16px; padding: 28px clamp(18px, 4vw, 34px); box-shadow: var(--shadow); width: min(440px, 100%); text-align: center; }
 .login .err { color: var(--red); min-height: 1.5em; font-weight: 700; }
+.login .note { margin: 4px 0 8px; font-size: 16px; line-height: 1.45; }
+.login-form { display: grid; gap: 12px; text-align: left; margin: 4px 0 6px; }
+.login-form[hidden] { display: none; }
+.login-form label { display: grid; gap: 4px; font-weight: 700; font-size: 15px; }
+.login-form input { font: inherit; font-size: 17px; min-height: 48px; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: var(--ink); }
+.login-form .brick { width: 100%; margin-top: 4px; }
+.login-form .note { margin: 0; color: var(--muted); font-size: 15px; }
 
 /* ---------- kid app ---------- */
 .scorebar {

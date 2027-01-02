@@ -14,7 +14,7 @@ Docs live behind [docs/catalog.md](docs/catalog.md). Check it before searching t
 - Install: `npm install`
 - Test: `npm test` (end-to-end API tests against Node's built-in SQLite via `test/dev-server.mjs`). Run before finishing any change to `lib/` or `functions/`.
 - Dev (real Workers runtime): `cp .dev.vars.example .dev.vars`, init local D1 with `npm run db:init:local`, then `npm run dev` (http://localhost:8788).
-- Dev (no wrangler): `npm run dev:node` (kid PIN 1234, parent PIN 9999); `node test/demo-data.mjs` fills it with fake play.
+- Dev (no wrangler): `npm run dev:node` (demo parent `parent@example.com` / `brickfield-demo`; kid PIN 1234 once the browser is set up as the kid's device under Settings → Devices); `node test/demo-data.mjs` fills it with fake play. Tests sign in through `test/helpers/login.mjs`.
 - **Always verify UI changes in a real browser.** For any change under `public/` (or anything the user sees), start `npm run dev:node`, open the page in the browser (chrome-devtools or safari-devtools MCP), exercise the changed flow, and check the console for errors. Passing tests and lint are not enough. If you can't open a browser, say so explicitly instead of claiming it works.
 - Lint: `npm run lint`, `npm run lint:fix` (airbnb-base + Cloudflare style, see `.eslintrc.cjs`).
 - Never run `db:init:remote` or `deploy` unless asked; they touch production.
@@ -30,7 +30,8 @@ Docs live behind [docs/catalog.md](docs/catalog.md). Check it before searching t
 - `lib/` and `functions/` run in the Workers runtime: no Node built-ins (`fs`, `path`, `node:*`), no `process`, no native modules. Use Web APIs (`fetch`, `Request`/`Response`, `crypto.subtle`, `URL`).
 - Node-only code belongs in `scripts/` and `test/` only. Never import from them into `lib/` or `functions/`.
 - Database is D1 via the `env.DB` binding; the Node test server must keep emulating that interface.
-- Config comes from `env` (`SESSION_SECRET`, `KID_PIN`, `PARENT_PIN`), never from globals or files.
+- Config comes from `env` (`SESSION_SECRET`), never from globals or files. `PARENT_PIN`/`KID_PIN` are read only by the one-time switch-over (`POST /api/setup`, `lib/api/setup.js`) and never for sign-in; `PBKDF2_ITERATIONS` lowers the password-hash rounds for tests and local dev (and, if ever needed, for the Workers CPU limit; see docs/families.md).
+- Logins (#95): every request's kid comes from the session (`lib/api/session.js`); never take a kid id from the request without `kidOfParent` (`lib/api/family.js`). Never put a password, PIN, hash, device token or email into events, logs or an API response other than `/api/me`.
 - Free-tier limits apply: keep requests short, avoid unbounded queries, batch D1 writes.
 
 ## Git workflow

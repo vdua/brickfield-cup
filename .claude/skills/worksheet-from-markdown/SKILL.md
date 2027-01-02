@@ -27,5 +27,5 @@ Read first: `docs/worksheets.md` (upload API, runs table).
 
 ## Upload (only when asked; never against production without an explicit yes)
 Dashboard: Worksheets tab -> Add worksheet -> pick the JSON and the PDF. Or from the shell, local dev:
-`node .claude/skills/worksheet-from-markdown/scripts/upload.mjs http://localhost:8788 <parent PIN> OUT.json PAPER.pdf`
-The script logs in, calls `POST /api/parent/worksheets` then `POST /api/parent/questions/import` with `worksheet_id`, and on any failure `DELETE`s the worksheet it just created. The week's plan must be published and its Match day open before the kid can play or hand in (see `docs/sessions-and-missions.md`). A `null` `set_date` means today.
+`BRICKFIELD_EMAIL=parent@example.com BRICKFIELD_PASSWORD=brickfield-demo node .claude/skills/worksheet-from-markdown/scripts/upload.mjs http://localhost:8788 OUT.json PAPER.pdf`
+(the demo login of `npm run dev:node`; against the live site the parent runs it with their own email and password, never pasted into chat). The script logs in as that parent, calls `POST /api/parent/worksheets` then `POST /api/parent/questions/import` with `worksheet_id`, and on any failure `DELETE`s the worksheet it just created. The week's plan must be published and its Match day open before the kid can play or hand in (see `docs/sessions-and-missions.md`). A `null` `set_date` means today.

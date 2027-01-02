@@ -1,7 +1,8 @@
 // Service worker for the installable app (Android home screen / app drawer).
 // Online, everything comes from the network as before, so a deploy shows up straight away.
 // The cache is only a fallback: last-seen pages and art when the phone is offline, and an
-// offline page otherwise. /api/* is never cached: scores and answers always go to the server.
+// offline page otherwise. /api/* is never cached: scores and answers always go to the server, and so do the login
+// checks (/api/me, /api/device, /api/setup), so a signed-out or revoked device never sees a stale answer.
 const VERSION = 'v1';
 const CACHE = `brickfield-${VERSION}`;
 const PRECACHE = ['/offline.html', '/icons/icon-192.png', '/icons/icon-512.png', '/manifest.webmanifest'];

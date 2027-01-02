@@ -90,6 +90,7 @@ async function fetchVia(url, { method = 'GET', mode = 'cors' } = {}) {
 
 // scores and answers never come from the cache
 assert.equal(await fetchVia('https://brickfield.test/api/state'), 'passed through');
+for (const p of ['/api/device', '/api/setup', '/api/me']) assert.equal(await fetchVia(`https://brickfield.test${p}`), 'passed through', `${p}: a login answer is never cached (#95)`);
 assert.equal(await fetchVia('https://brickfield.test/api/session/answer', { method: 'POST' }), 'passed through');
 assert.equal(await fetchVia('https://brickfield.test/kid', { method: 'POST' }), 'passed through');
 assert.equal(await fetchVia('https://fonts.googleapis.com/css2?family=Figtree'), 'passed through');

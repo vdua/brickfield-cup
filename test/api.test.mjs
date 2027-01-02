@@ -2,21 +2,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeEnv } from './dev-server.mjs';
+import { client, signIn } from './helpers/login.mjs';
 import { handle, isCorrect } from '../lib/api.js';
 import { replay } from '../lib/api/streak.js';
 import { groupMissions } from '../public/js/kid/mission-groups.js';
 
 const env = makeEnv(':memory:');
 const bank = JSON.parse(readFileSync(new URL('../data/questions.json', import.meta.url)));
-const cookie = { kid: '', parent: '' };
-async function call(who, method, path, body) {
-	const r = await handle(new Request(`http://localhost${path}`, {
-		method, headers: { 'content-type': 'application/json', cookie: cookie[who] || '' }, body: body ? JSON.stringify(body) : undefined,
-	}), env);
-	const sc = r.headers.get('set-cookie');
-	if (sc && who) [cookie[who]] = sc.split(';');
-	return { status: r.status, data: await r.json() };
-}
+const call = client(env);
 
 const addDay = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 // time travel: move every stored date back a day, which is the same as the clock moving forward one day
@@ -45,9 +38,8 @@ assert.ok(!isCorrect({ answer: '42' }, ''));
 
 // auth
 assert.equal((await call('kid', 'GET', '/api/state')).status, 401);
-assert.equal((await call('x', 'POST', '/api/login', { role: 'kid', pin: '0000' })).status, 401);
-assert.equal((await call('kid', 'POST', '/api/login', { role: 'kid', pin: '1234' })).status, 200);
-assert.equal((await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' })).status, 200);
+assert.equal((await call('x', 'POST', '/api/login', { role: 'kid', pin: '0000' })).status, 403, 'a kid PIN needs a set-up device');
+await signIn(call);
 assert.equal((await call('kid', 'GET', '/api/parent/overview')).status, 403);
 
 // regularity: rest days, holidays, bonus
@@ -294,7 +286,7 @@ const wl = (await call('kid', 'GET', '/api/worksheets')).data;
 assert.equal(wl[0].questions, 3); assert.ok(wl[0].has_pdf);
 const wd = (await call('kid', 'GET', `/api/worksheets/${up.data.id}`)).data;
 assert.ok(!('answer' in wd.questions[0]), 'worksheet answers must not leak');
-const pdfRes = await handle(new Request(`http://localhost/api/worksheets/${up.data.id}/pdf`, { headers: { cookie: cookie.kid } }), env);
+const pdfRes = await handle(new Request(`http://localhost/api/worksheets/${up.data.id}/pdf`, { headers: { cookie: call.cookie('kid') } }), env);
 assert.equal(pdfRes.headers.get('content-type'), 'application/pdf');
 assert.equal(Buffer.from(await pdfRes.arrayBuffer()).toString().slice(0, 8), '%PDF-1.4');
 const [qa, qb, qc] = wd.questions;

@@ -86,6 +86,7 @@ export function startLocal(kind, slot, week) {
 		const qs = kind === 'revision' ? replayOffline().questions : offlineMissions().find((x) => x.key === key).questions;
 		inn = {
 			client_id: newId(),
+			kid_id: store.pack.kid_id ?? null, // the pack's kid: the server rejects it for anyone else (#95)
 			kind,
 			week: kind === 'revision' ? 0 : Number(week),
 			slot: kind === 'revision' ? null : slot,

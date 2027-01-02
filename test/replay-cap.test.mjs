@@ -2,21 +2,12 @@
 // show_solutions decides whether the kid ever sees a worked method or the answer to a question he missed.
 import assert from 'node:assert/strict';
 import { makeEnv } from './dev-server.mjs';
-import { handle } from '../lib/api.js';
+import { client, signIn } from './helpers/login.mjs';
 
 const env = makeEnv(':memory:');
 const sql = env.DB.db;
-const cookie = { kid: '', parent: '' };
-async function call(who, method, path, body) {
-	const r = await handle(new Request(`http://localhost${path}`, {
-		method, headers: { 'content-type': 'application/json', cookie: cookie[who] || '' }, body: body ? JSON.stringify(body) : undefined,
-	}), env);
-	const sc = r.headers.get('set-cookie');
-	if (sc && who) [cookie[who]] = sc.split(';');
-	return { status: r.status, data: await r.json() };
-}
-await call('kid', 'POST', '/api/login', { role: 'kid', pin: '1234' });
-await call('parent', 'POST', '/api/login', { role: 'parent', pin: '9999' });
+const call = client(env);
+await signIn(call);
 assert.equal((await call('parent', 'POST', '/api/parent/settings', { rest_days: '' })).status, 200); // any day is a play day
 const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 

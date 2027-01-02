@@ -2,6 +2,7 @@ import { api, esc, toast, fmtWhen } from '/js/common.js';
 import { main, ctx, renderTabs, begin } from './state.js';
 import { weeksText, priceHint } from './reward-weeks.js';
 import { rewardListHtml } from './reward-list.js';
+import { accountHtml, wireAccount } from './devices.js';
 
 // ---------------- messages & rewards ----------------
 export async function family() {
@@ -34,7 +35,8 @@ export async function family() {
 // ---------------- settings ----------------
 export async function settings() {
 	const live = begin('settings');
-	const [s, holidays] = await live(Promise.all([api('/parent/settings'), api('/parent/holidays')])); // s.week = the plan week right now
+	// s.week = the plan week right now; me.kid and devices feed the Devices, PIN and password cards (devices.js)
+	const [s, holidays, me, devices] = await live(Promise.all([api('/parent/settings'), api('/parent/holidays'), api('/me'), api('/parent/devices')]));
 	main.innerHTML = `<section class="card" style="max-width:640px"><h2>Settings</h2><p class="sub">The week moves on automatically every Monday from the start date. Set an override to hold or skip a week (0 = automatic).</p>
   <form id="sf" style="display:grid;gap:12px">
     <label class="field">Kid's name (shown in the app)<input name="player_name" value="${esc(s.player_name)}"></label>
@@ -49,7 +51,8 @@ export async function settings() {
   <section class="card" style="max-width:640px;margin-top:16px"><h2>Holidays</h2><p class="sub">Your kid cannot play on a holiday, and it never breaks their partnership streak. Add a day before it happens, or the day after to protect a missed day.</p>
     <form id="hf" class="filters" style="display:flex;gap:8px;flex-wrap:wrap"><input name="day" type="date" required><input name="note" placeholder="Reason (optional)" maxlength="60" style="flex:1 1 160px"><button class="btn" type="submit">Add</button></form>
     <table style="margin-top:10px"><tbody>${holidays.map((h) => `<tr><td>${esc(h.day)}</td><td>${esc(h.note || '')}</td><td><button class="btn sm light" type="button" data-hd="${esc(h.day)}">Remove</button></td></tr>`).join('') || '<tr><td class="sub">No holidays set.</td></tr>'}</tbody></table>
-  </section>`;
+  </section>${accountHtml(me.kid, devices)}`;
+	wireAccount(main, me.kid, settings);
 	main.querySelector('#hf').addEventListener('submit', async (e) => { e.preventDefault(); try { await api('/parent/holidays', { body: { day: e.target.day.value, note: e.target.note.value } }); toast('Holiday added', 'ok'); settings(); } catch (err) { toast(err.message, 'error'); } });
 	main.querySelectorAll('[data-hd]').forEach((b) => b.addEventListener('click', async () => { await api(`/parent/holidays/${b.dataset.hd}`, { method: 'DELETE' }); toast('Removed', 'ok'); settings(); }));
 	main.querySelector('#sf').addEventListener('submit', async (e) => {
