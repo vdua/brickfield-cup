@@ -24,10 +24,24 @@ differ between their own kids.
 `attempts`, `worksheet_drafts` and `all_outs` hang off a session, so they follow its kid. Shared content
 (`questions`, `worksheets`, `worksheet_files`) has no `kid_id`.
 
-## Today (after #93, before #94)
-- There is one kid. Every write sets `kid_id` from `DEFAULT_KID` in `lib/api/family.js`.
-- Reads are not yet filtered by kid, and per-kid settings are still read from `settings`. A settings save writes both
-  `settings` and the kid's row, so `kids` stays in step. #94 moves reads to `kids` and filters every query by kid.
+## Today (after #94, before #95)
+- Every request has a kid: `ctx.kidId`, set in `lib/api/index.js`. Until logins exist (#95) it is always `DEFAULT_KID`
+  (kid 1), so there is still one kid in practice.
+- Every read and write of a per-kid table is scoped by `ctx.kidId`: lists and totals count only that kid's rows, new
+  rows get that `kid_id`, and `attempts`, `worksheet_drafts` and `all_outs` are reached through the kid's `sessions`.
+  A session, answer, draft, reward, message or offline innings of another kid is 404 (or `rejected` in an offline sync).
+- Per-kid settings come from `kids`: `getSettings(db, kidId)` returns the same object as before (`player_name`,
+  `team_name`, `start_date`, `week_override`, `daily_goal_min`, `rest_days`, `show_solutions`, as strings) plus the
+  site-wide rows of `settings`. A settings save writes the kid's row; for kid 1 it also writes `settings`, only so that
+  a rollback to code from before #94 still sees the current values.
+- Left shared on purpose: questions, twins and worksheets (content), the login-failure throttle (logins have no kid
+  yet), and the "already started / handed in" guards on editing a worksheet (any kid's sitting locks shared content).
+  The parent activity list shows the kid's events plus site events (logins), which have no kid until #95.
+- `kid_id` has `DEFAULT 1` only so that code deployed before the migration kept working while it was rolled out. New
+  code always sets it from `ctx.kidId`; don't rely on the default.
+- Tests make requests as another kid with `handleAsKid(request, env, kidId)` from `lib/api/index.js`; nothing in
+  `functions/` calls it. `test/scope-by-kid.test.mjs` adds kid 2 (`test/helpers/second-kid.mjs`) and checks that kid 1's
+  answers don't change, that kid 2 sees only its own data, and that another kid's ids are 404.
 - `kid_id` has `DEFAULT 1` only so that code deployed before the migration keeps working between running the
   migration and merging the PR. Don't rely on it in new code.
 
