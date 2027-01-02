@@ -58,7 +58,7 @@ assert.equal(started.status, 200, started.data.error);
 assert.equal(started.data.session.slot, 'nets1');
 
 // only today: the same weekday next week is still a rest day
-const { restReason } = await restRules(env.DB);
+const { restReason } = await restRules(env.DB, 1);
 assert.equal(restReason(today), null);
 assert.equal(restReason(addDay(today, 7)), 'rest day');
 

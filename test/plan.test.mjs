@@ -157,7 +157,7 @@ await call('parent', 'POST', '/api/parent/settings', { rest_days: '' }); // no w
 // working days: only a day with a playable mission counts. Toss (before-check) has no questions in week 19, so its day does not.
 {
 	const far = addDay(t0, 400); // clear of every other test week
-	const rules = async () => (await workdayRules(env.DB)).off;
+	const rules = async () => (await workdayRules(env.DB, 1)).off;
 	assert.equal((await rules())(far), 'nothing scheduled', 'nothing published: not a working day');
 	assert.equal((await call('parent', 'POST', '/api/parent/plan/19/publish', { days: { nets1: far, nets2: addDay(far, 1), nets3: addDay(far, 2), puzzle: addDay(far, 3), toss: addDay(far, 4), match: addDay(far, 5), over: addDay(far, 6) } })).status, 200);
 	const off = await rules();

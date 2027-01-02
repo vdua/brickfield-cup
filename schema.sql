@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS settings (
 -- Families (issue #93). A kid belongs to one family; every parent of the family sees every kid in it.
 -- Personal data is limited to names (and, with logins, parents' email addresses): no birth dates or photos.
 -- Per-kid rows carry kid_id. Its DEFAULT 1 only keeps code from before the multi-family migration working while
--- that migration is rolled out; the app always sets kid_id itself (DEFAULT_KID in lib/api/family.js for now).
+-- that migration is rolled out; the app always sets kid_id itself, to the request's kid (ctx.kidId in lib/api/index.js).
 CREATE TABLE IF NOT EXISTS families (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   name       TEXT NOT NULL,
@@ -26,8 +26,8 @@ CREATE TABLE IF NOT EXISTS family_parents (
   PRIMARY KEY (family_id, parent_id)
 );
 CREATE INDEX IF NOT EXISTS idx_fp_parent ON family_parents(parent_id);
--- Per-kid settings. Until the API is scoped by kid (#94) the app still reads them from `settings`, and a settings
--- save writes both.
+-- Per-kid settings: the app reads them from here (#94). Kid 1's are also kept in `settings`, so code from before #94
+-- still sees current values after a rollback; other kids' settings are only here.
 CREATE TABLE IF NOT EXISTS kids (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
   family_id      INTEGER NOT NULL,

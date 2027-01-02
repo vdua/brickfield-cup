@@ -18,12 +18,12 @@ answer(freshWin, 1, 2); // right 2 days ago: not due yet
 answer(mistake, 0, 3); // still a mistake
 answer(fixedNow, 1, 30); answer(fixedNow, 0, 1); // latest answer wrong: a mistake now, not a review
 
-assert.deepEqual((await dueReviews(env.DB, 5)).map((q) => q.id), [oldWin, twiceWin], 'due ones only, fewest right answers first');
-const replay = (await pick(env.DB, 'revision', 1)).map((q) => q.id);
+assert.deepEqual((await dueReviews(env.DB, 1, 5)).map((q) => q.id), [oldWin, twiceWin], 'due ones only, fewest right answers first');
+const replay = (await pick(env.DB, 1, 'revision', 1)).map((q) => q.id);
 assert.deepEqual(replay.slice(0, 2).sort(), [mistake, fixedNow].sort(), 'mistakes come first');
 assert.deepEqual(replay.slice(2), [oldWin, twiceWin], 'then up to 2 reviews');
 
 run('DELETE FROM attempts');
 answer(freshWin, 1, 2);
-assert.equal((await pick(env.DB, 'revision', 1)).length, 0, 'nothing wrong and nothing due: no Replay');
+assert.equal((await pick(env.DB, 1, 'revision', 1)).length, 0, 'nothing wrong and nothing due: no Replay');
 console.log('ALL REVIEW TESTS PASSED');
