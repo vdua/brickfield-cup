@@ -11,11 +11,11 @@ export const messageIsNew = (msg, now = Date.now()) => !!msg && !msg.reaction &&
 
 export function coachBubbleHtml(msg, tip, now = Date.now()) {
 	if (messageIsNew(msg, now)) {
-		return `<div class="from">Message from Dad · ${fmtWhen(msg.created_at)}</div><div>${esc(msg.body)}</div>
+		return `<div class="from">Message from your parent · ${fmtWhen(msg.created_at)}</div><div>${esc(msg.body)}</div>
           <div class="reacts">${REACTIONS.map((r) => `<button type="button" data-react="${esc(r)}">${esc(r)}</button>`).join('')}</div>`;
 	}
 	const tipHtml = `<div class="from">Coach Stumpy's tip</div><div>${esc(tip)}</div>`;
 	if (!msg) return tipHtml;
 	const said = msg.reaction ? ` · you said “${esc(msg.reaction)}”` : '';
-	return `${tipHtml}<details class="dad-msg"><summary>Dad's message, ${fmtWhen(msg.created_at)}${said}</summary><div>${esc(msg.body)}</div></details>`;
+	return `${tipHtml}<details class="dad-msg"><summary>Your parent's message, ${fmtWhen(msg.created_at)}${said}</summary><div>${esc(msg.body)}</div></details>`;
 }

@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS guide_status (
 
 INSERT OR IGNORE INTO settings(key, value) VALUES
   ('player_name', 'Champ'),
-  ('team_name', 'Bellandur Brickers'),
+  ('team_name', 'Brickfield XI'),
   ('start_date', '2026-11-23'),
   ('week_override', '0'),
   ('daily_goal_min', '30'),

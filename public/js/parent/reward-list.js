@@ -7,8 +7,8 @@ import { weeksText } from './reward-weeks.js';
 const statusPill = (r) => (r.status === 'approved' ? `<span class="pill good">Given ${fmtWhen(r.approved_at)}</span>` : '<span class="pill">In shop</span>');
 const removeBtn = (r, extra = '') => (r.status === 'available' ? `<button class="btn sm light${extra}" type="button" data-st="archived" data-id="${r.id}" aria-label="Remove ${esc(r.title)}">Remove</button>` : '');
 
-// "about 3 weeks (1 perfect week)" without "at his usual pace", which the card has no room for
-export const weeksShort = (cost, rate) => weeksText(cost, rate).replace(' at his usual pace', '');
+// "about 3 weeks (1 perfect week)" without "at their usual pace", which the card has no room for
+export const weeksShort = (cost, rate) => weeksText(cost, rate).replace(' at their usual pace', '');
 
 export function rewardListHtml(rewards, rate) {
 	const shelf = rewards.filter((r) => r.status !== 'requested');

@@ -21,7 +21,7 @@ export function headHtml(core, topics) {
 	const min7 = last7.reduce((a, d) => a + d.minutes, 0);
 	const days7 = last7.filter((d) => d.sessions).length;
 	const weakest = topics && weakestOf(topics.topics);
-	const bits = [`${esc(core.settings.player_name || 'He')} played ${days7} of the last 7 days (${min7} min)`];
+	const bits = [`${esc(core.settings.player_name || 'They')} played ${days7} of the last 7 days (${min7} min)`];
 	if (acc !== null) bits.push(`with ${acc}% accuracy`);
 	const row = core.tracker[core.week - 1];
 	return `<p class="sub" style="margin:0 0 4px;color:var(--muted)">Week ${core.week} of 19 · ${esc(row.topic)} · ${esc(row.phase)} phase</p>
@@ -54,12 +54,12 @@ export function weekMaxCard(n) {
 	if (!n) return '';
 	if (!n.hasQuestions) return `<section class="card"><h2>This week's maximum</h2><p class="sub">Week ${n.week} (${esc(n.topic)}) has no questions loaded yet, so there is nothing to total. Add its questions to see the maximum runs.</p></section>`;
 	return `<section class="card"><h2>This week's maximum: up to ${n.total.max} runs</h2>
-    <p class="sub">Week ${n.week}, ${esc(n.topic)}. Each part runs from 0 to its maximum (every answer right, the hardest questions drawn). Missed missions stay in because he can still catch them up for runs; rest days and holidays are left out. Earned so far this week: ${n.earned} runs. Use it to set reward prices.</p>
+    <p class="sub">Week ${n.week}, ${esc(n.topic)}. Each part runs from 0 to its maximum (every answer right, the hardest questions drawn). Missed missions stay in because they can still be caught up for runs; rest days and holidays are left out. Earned so far this week: ${n.earned} runs. Use it to set reward prices.</p>
     <table><thead><tr><th>Part</th><th class="num">Questions</th><th class="num">Runs</th></tr></thead><tbody>
     ${n.parts.map((p) => `<tr><td>${esc(p.label)}</td><td class="num">${p.n}</td><td class="num">0–${p.max}</td></tr>`).join('')}
     <tr><td>Regularity bonus (${n.bonus.days} working days)</td><td class="num"></td><td class="num">${n.bonus.banked}–${n.bonus.max}</td></tr>
     <tr><td><b>Total</b></td><td class="num"></td><td class="num"><b>0–${n.total.max}</b></td></tr></tbody></table>
-    <p class="sub" style="margin-top:8px">The bonus shows what is banked so far up to what he can reach by playing every remaining working day, continuing his current streak (capped at 6 a day). Replay sessions are not counted.</p></section>`;
+    <p class="sub" style="margin-top:8px">The bonus shows what is banked so far up to what your kid can reach by playing every remaining working day, continuing their current streak (capped at 6 a day). Replay sessions are not counted.</p></section>`;
 }
 
 // ---- weekly tracker: a table on a computer; on a phone, a card per week played (this week first) with a
@@ -137,7 +137,7 @@ export function masteryHtml({ topics }) {
 // ---- why answers were wrong
 export function wrongHtml({ mistakes }) {
 	const wrong = mistakes.reduce((a, m) => a + m.n, 0);
-	return `<p class="sub">His own honest review after each miss (${wrong} misses).</p>
+	return `<p class="sub">Their own honest review after each miss (${wrong} misses).</p>
       <div class="stack">${mistakes.map((m) => `<span title="${MISTAKE[m.m]}: ${m.n}" style="width:${(m.n / Math.max(1, wrong)) * 100}%;background:${MCOL[m.m]}"></span>`).join('')}</div>
       <div class="legend" style="margin-top:10px">${mistakes.map((m) => `<span><i style="background:${MCOL[m.m]}"></i>${MISTAKE[m.m]} · ${m.n}</span>`).join('')}</div>`;
 }

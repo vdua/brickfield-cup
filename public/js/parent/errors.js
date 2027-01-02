@@ -29,14 +29,14 @@ function card(r) {
     ${r.method ? `<div class="how">How: ${esc(r.method)}</div>` : ''}${trail}`;
 	return `<details class="err"><summary><div class="q">${esc(r.prompt)}</div>
     <div class="when">${when}</div>
-    <div class="said">He ${said(r.given, r.skipped)}</div></summary>${body}</details>`;
+    <div class="said">They ${said(r.given, r.skipped)}</div></summary>${body}</details>`;
 }
 
 export async function errors() {
 	const live = begin('errors');
 	const rows = await live(api('/parent/errors'));
 	const topics = [...new Set(rows.map((r) => r.topic))].sort();
-	main.innerHTML = `<section class="card"><h2>Error notebook</h2><p class="sub">Every question he got wrong, with when and what he answered. Tap a card for the answer, working and each try since (India time; tap a try to open its session). “Fixed” means he later got it, or a twin of it, right. Use it for weekend review.</p>
+	main.innerHTML = `<section class="card"><h2>Error notebook</h2><p class="sub">Every question your kid got wrong, with when and what they answered. Tap a card for the answer, working and each try since (India time; tap a try to open its session). “Fixed” means they later got it, or a twin of it, right. Use it for weekend review.</p>
     <div class="filters">
       <select id="fm" aria-label="Reason"><option value="">All reasons</option>${Object.entries(MISTAKE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       <select id="ft" aria-label="Topic"><option value="">All topics</option>${topics.map((t) => `<option>${esc(t)}</option>`).join('')}</select>

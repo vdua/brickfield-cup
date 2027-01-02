@@ -33,14 +33,14 @@ export async function plan(arg) {
       <td>${x.status !== 'done' ? `<button class="btn light" type="button" data-drop="${x.slot}" data-week="${x.week}" aria-label="Remove ${esc(x.label)}">Remove</button>` : ''}</td></tr>`;
 	};
 	main.innerHTML = `<section class="card" style="max-width:760px"><h2>Week plan</h2>
-    <p class="sub">Publish a week once. Each mission then opens on its day: he can play today's, and catch up on missed ones (the mission counts as failed and the streak is lost), but never play ahead. He can play as many missions in a day as you schedule on it (at least one). Days that are rest days or holidays are skipped.</p>
+    <p class="sub">Publish a week once. Each mission then opens on its day: your kid can play today's, and catch up on missed ones (the mission counts as failed and the streak is lost), but never play ahead. They can play as many missions in a day as you schedule on it (at least one). Days that are rest days or holidays are skipped.</p>
     <label class="field" style="max-width:260px">Week<select id="pw">${w.weeks.map((t) => `<option value="${t.week}" ${t.week === week ? 'selected' : ''}>Week ${t.week}: ${esc(t.topic)}</option>`).join('')}</select></label>
-    <p class="sub" style="margin-top:12px">${w.published ? 'Published. Change a date and save to move a mission.' : 'Not published yet. He sees the week but cannot play any of it.'}</p>
+    <p class="sub" style="margin-top:12px">${w.published ? 'Published. Change a date and save to move a mission.' : 'Not published yet. Your kid sees the week but cannot play any of it.'}</p>
     <form id="pf"><table class="plan-t"><thead><tr><th>Mission</th><th>Day</th><th>Status</th><th></th></tr></thead><tbody>${w.slots.map(row).join('')}</tbody></table>
     <div style="margin-top:12px;display:flex;gap:8px"><button class="btn green" type="submit">${w.published ? 'Save dates' : 'Publish week'}</button>
     ${w.published ? `<button class="btn light" type="button" id="unpub">Unpublish</button>` : ''}</div></form>
     <h3 style="margin-top:20px">Other weeks' missions</h3>
-    ${w.others.length ? `<p class="sub">Missions of other plan weeks that fall on this week's dates (for example last week's Match moved here), plus anything he missed and still owes. Pick a new date to reschedule (it then counts on time), or remove it. Save dates to apply.</p>
+    ${w.others.length ? `<p class="sub">Missions of other plan weeks that fall on this week's dates (for example last week's Match moved here), plus anything your kid missed and still owes. Pick a new date to reschedule (it then counts on time), or remove it. Save dates to apply.</p>
       <table class="plan-t"><thead><tr><th>Mission</th><th>Day</th><th>Status</th><th></th></tr></thead><tbody>${w.others.map(otherRow).join('')}</tbody></table>` : `<p class="sub">None. Missions of other weeks dated in this week, or missed and still owed, will be listed here.</p>`}
     ${w.published ? `<div style="margin-top:16px;display:flex;gap:8px;align-items:end;flex-wrap:wrap"><label class="field" style="margin:0">Add a mission on<input type="date" id="adday" value="${esc(w.slots.at(-1)?.day || '')}"></label>
       <button class="btn light" type="button" data-add="nets">Add Nets</button><button class="btn light" type="button" data-add="puzzle">Add Spin puzzle</button></div>` : ''}</section>`;

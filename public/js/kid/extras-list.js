@@ -12,7 +12,7 @@ export function extrasHtml(list) {
 	if (!list?.length) return '';
 	return `<section class="panel span2 extras">
       <h2>Extra practice</h2>
-      <p class="sub">Practice sheets from Dad. Play one whenever you like, on screen or on paper. Your runs, wickets and streak stay as they are: you just see your score.</p>
+      <p class="sub">Practice sheets from your parent. Play one whenever you like, on screen or on paper. Your runs, wickets and streak stay as they are: you just see your score.</p>
       <div class="sheetlist">${list.map((x) => `<div class="sheet"><div><b>${esc(x.title)}</b><small>${facts(x)}${x.open_source ? ' · started' : ''}</small></div>
         <div class="acts">${x.open_source ? `<a class="brick green" href="#extra/${x.id}/screen">Carry on</a>` : startButtons(x)}</div></div>`).join('')}</div>
     </section>`;
