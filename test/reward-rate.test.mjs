@@ -22,7 +22,7 @@ add(300, 3, 1); // extra worksheet: counts for nothing, as in the totals
 add(999, 1); sql.prepare('UPDATE sessions SET ended_at=NULL WHERE runs=999').run(); // unfinished: left out
 sql.prepare('INSERT INTO daily_bonus(day, runs, created_at) VALUES (?, ?, ?)').run(ago(2).slice(0, 10), 12, now);
 sql.prepare('INSERT INTO all_outs(session_id, outs, runs, created_at) VALUES (?, 1, ?, ?)').run(outId, 8, ago(20));
-const rate = await earnRate(env.DB);
+const rate = await earnRate(env.DB, 1);
 assert.equal(rate.weeks, 4);
 assert.equal(rate.typicalWeek, Math.round((100 + 60 + 40 + 12 - 8) / 4), 'about 51 runs a week');
 assert.ok(rate.maxWeek === null || rate.maxWeek > 0, 'this week\'s maximum, or null when the week has no questions');

@@ -27,7 +27,7 @@ assert.equal(seeded.length, bank.filter((q) => q.k === 'twin').length);
 assert.ok(seeded.every((r) => r.ok === 'practice' || r.ok === 'puzzle'), 'diagnostic copies share prompts: twins must link to the practice/puzzle question');
 assert.equal(sql.prepare("SELECT COUNT(*) n FROM questions WHERE kind='twin' AND twin_of IS NULL").get().n, 0);
 for (let i = 0; i < 20; i++) {
-	for (const k of ['practice', 'puzzle']) assert.ok((await pick(env.DB, k, 2)).every((q) => q.kind !== 'twin'));
+	for (const k of ['practice', 'puzzle']) assert.ok((await pick(env.DB, 1, k, 2)).every((q) => q.kind !== 'twin'));
 }
 assert.ok(isCorrect({ answer: '47/12', options: null }, '3 11/12'), 'mixed numbers are accepted for the fraction twin');
 
@@ -39,7 +39,7 @@ const answer = (kind, qid, correct) => {
 	clock += 1;
 	sql.prepare('INSERT INTO attempts(session_id, question_id, given, correct, created_at) VALUES (?, ?, ?, ?, ?)').run(s, qid, correct ? '1' : '2', correct ? 1 : 0, `2026-12-01T00:00:${String(clock).padStart(2, '0')}Z`);
 };
-const due = async () => (await replayMistakes(env.DB, 50)).map((q) => q.id);
+const due = async () => (await replayMistakes(env.DB, 1, 50)).map((q) => q.id);
 
 // a question with no twin works as before: served itself, fixed by getting it right
 const solo = addQ('practice', 'solo');
@@ -88,7 +88,7 @@ const goneTwin = addQ('twin', 'gone twin', gone);
 answer('practice', gone, false);
 sql.prepare('UPDATE questions SET active=0 WHERE id=?').run(gone);
 assert.deepEqual(await due(), [goneTwin]);
-assert.deepEqual((await pick(env.DB, 'revision', 1)).map((q) => q.id).slice(0, 1), [goneTwin], 'Replay picks through the same rule (spaced reviews may follow)');
+assert.deepEqual((await pick(env.DB, 1, 'revision', 1)).map((q) => q.id).slice(0, 1), [goneTwin], 'Replay picks through the same rule (spaced reviews may follow)');
 answer('revision', goneTwin, true);
 
 // parent route: add a twin by id or by prompt (ofk when a prompt is shared), skip repeats, link an orphan
