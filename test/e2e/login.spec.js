@@ -1,7 +1,10 @@
+// Login pages (issue #95). Uses the demo logins seeded by test/dev-server.mjs: parent parent@example.com /
+// brickfield-demo, kid 1's PIN 1234. A kid PIN works only on a device a parent set up in that browser.
 import { test, expect } from '@playwright/test';
 
+const EMAIL = 'parent@example.com';
+const PASSWORD = 'brickfield-demo';
 const KID_PIN = '1234';
-const PARENT_PIN = '9999';
 
 async function enterPin(page, pin) {
 	for (const d of pin) await page.locator(`#pad button[data-k="${d}"]`).click();
@@ -13,69 +16,75 @@ async function openLogin(page, path) {
 	await expect(page.getByRole('heading', { name: 'The Brickfield Cup' })).toBeVisible();
 }
 
+async function parentSignIn(page, password = PASSWORD) {
+	await openLogin(page, '/parent-login');
+	await page.getByLabel('Email', { exact: true }).fill(EMAIL);
+	await page.getByLabel('Password', { exact: true }).fill(password);
+	await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+// the parent signs in on this browser, sets it up for the kid, then signs out to the player login
+async function setUpThisDevice(page) {
+	await parentSignIn(page);
+	await expect(page).toHaveURL(/\/parent$/);
+	await page.goto('/parent#settings');
+	await page.getByRole('button', { name: /^Set up this device for / }).click();
+	await expect(page.locator('#dev-done')).toContainText('now opens');
+	await page.getByRole('button', { name: 'Sign out and open the player login' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(page.locator('#pad')).toBeVisible();
+}
+
 test.beforeEach(async ({ page, baseURL }) => {
 	// Block external requests (Google Fonts) so tests are fast and offline-safe.
 	await page.route((url) => url.origin !== new URL(baseURL).origin, (route) => route.abort());
-	await openLogin(page, '/');
 });
 
-test('player and parent have separate login pages', async ({ page }) => {
-	await expect(page.locator('#pad button')).toHaveCount(12);
-	await expect(page.getByText('Player PIN')).toBeVisible();
-	await expect(page.getByText('Parent PIN')).toHaveCount(0);
+test('a fresh browser is not set up: no keypad, a message and the parent link', async ({ page }) => {
+	await openLogin(page, '/');
+	await expect(page.locator('#not-set-up')).toBeVisible();
+	await expect(page.locator('#not-set-up')).toContainText("This device isn't set up yet");
+	await expect(page.locator('#pin-area')).toBeHidden();
 	await page.getByRole('link', { name: 'Parent? Sign in here' }).click();
 	await expect(page).toHaveURL(/\/parent-login$/);
-	await expect(page.getByText('Parent PIN')).toBeVisible();
+	await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
 	await page.getByRole('link', { name: 'Back to the player login' }).click();
 	await expect(page).toHaveURL(/\/$/);
 });
 
-test('student logs in with PIN and logs out', async ({ page }) => {
+test('parent signs in with email and password and logs out', async ({ page }) => {
+	await parentSignIn(page);
+	await expect(page).toHaveURL(/\/parent$/);
+	await expect(page.locator('#who')).toHaveText('Parent dashboard');
+	await page.locator('#logout').click();
+	await expect(page).toHaveURL(/\/parent-login$/);
+	await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+});
+
+test('wrong password shows an error and stays on the sign-in page', async ({ page }) => {
+	await parentSignIn(page, 'not-the-password');
+	await expect(page.locator('#err')).toHaveText('Wrong email or password');
+	await expect(page).toHaveURL(/\/parent-login$/);
+});
+
+test('after the parent sets up the device, the kid PIN works and logs out', async ({ page }) => {
+	await setUpThisDevice(page);
+	await expect(page.locator('#greet')).toContainText('Hi ');
 	await enterPin(page, KID_PIN);
 	await expect(page).toHaveURL(/\/kid$/);
 	await expect(page.locator('#bar')).toContainText('Log out');
 	await page.locator('#logout').click();
 	await expect(page).toHaveURL(/\/$/);
-	await expect(page.locator('#pad')).toBeVisible();
+	await expect(page.locator('#pad')).toBeVisible(); // the device stays set up after a logout
 });
 
-test('parent logs in with PIN and logs out', async ({ page }) => {
-	await openLogin(page, '/parent-login');
-	await enterPin(page, PARENT_PIN);
-	await expect(page).toHaveURL(/\/parent$/);
-	await expect(page.locator('#who')).toHaveText('Parent dashboard');
-	await page.locator('#logout').click();
-	await expect(page).toHaveURL(/\/parent-login$/);
-	await expect(page.locator('#pad')).toBeVisible();
-});
-
-test('student can type PIN on keyboard', async ({ page }) => {
+test('on a set-up device: keyboard PIN, wrong PIN error, signed-in redirect', async ({ page }) => {
+	await setUpThisDevice(page);
+	await enterPin(page, '0000');
+	await expect(page.locator('#err')).toHaveText('Wrong PIN');
+	await expect(page).toHaveURL(/\/$/);
 	await page.keyboard.type(KID_PIN);
 	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL(/\/kid$/);
-});
-
-test('wrong PIN shows error and stays on login', async ({ page }) => {
-	await enterPin(page, '0000');
-	await expect(page.locator('#err')).not.toBeEmpty();
-	await expect(page).toHaveURL(/\/$/);
-});
-
-test('kid PIN is rejected on the parent login', async ({ page }) => {
-	await openLogin(page, '/parent-login');
-	await enterPin(page, KID_PIN);
-	await expect(page.locator('#err')).not.toBeEmpty();
-	await expect(page).toHaveURL(/\/parent-login$/);
-});
-
-test('parent PIN is rejected on the player login', async ({ page }) => {
-	await enterPin(page, PARENT_PIN);
-	await expect(page.locator('#err')).not.toBeEmpty();
-	await expect(page).toHaveURL(/\/$/);
-});
-
-test('logged-in session redirects from login page', async ({ page }) => {
-	await enterPin(page, KID_PIN);
 	await expect(page).toHaveURL(/\/kid$/);
 	await page.goto('/');
 	await expect(page).toHaveURL(/\/kid$/);

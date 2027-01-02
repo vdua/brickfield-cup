@@ -146,7 +146,7 @@ assert.equal((await call('p1', 'POST', '/api/parent/kids/1/pin', { pin: '1234567
 ok(await call('p1', 'POST', '/api/parent/kids/1/pin', { pin: '2468' }), 'new PIN');
 assert.equal((await call('k1', 'POST', '/api/login', { role: 'kid', pin: DEMO.pin })).status, 401, 'old PIN');
 ok(await call('k1', 'POST', '/api/login', { role: 'kid', pin: '2468' }), 'new PIN signs in');
-assert.equal((await call('p1', 'POST', '/api/parent/password', { current: 'not-it-at-all', new: 'a-brand-new-password' })).status, 401);
+assert.equal((await call('p1', 'POST', '/api/parent/password', { current: 'not-it-at-all', new: 'a-brand-new-password' })).status, 403);
 assert.equal((await call('p1', 'POST', '/api/parent/password', { current: DEMO.password, new: 'short' })).status, 400);
 ok(await call('p1', 'POST', '/api/parent/password', { current: DEMO.password, new: 'a-brand-new-password' }), 'password changed');
 assert.equal((await call('z', 'POST', '/api/login', { role: 'parent', email: DEMO.email, password: DEMO.password })).status, 401);

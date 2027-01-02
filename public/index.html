@@ -19,9 +19,12 @@
     <div class="card">
       <h1>The Brickfield Cup</h1>
       <p class="lead">Face every ball. Score runs. Build your stadium.</p>
-      <p style="margin:0;font-weight:700">Player PIN</p>
-      <div class="pinbox" id="dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <div class="pad" id="pad"></div>
+      <div id="pin-area" hidden>
+        <p style="margin:0;font-weight:700" id="greet">Player PIN</p>
+        <div class="pinbox" id="dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="pad" id="pad"></div>
+      </div>
+      <p class="note" id="not-set-up" hidden>This device isn't set up yet. Ask your parent to sign in on this device and tap &lsquo;Set up this device for&rsquo; your name. After that, your PIN works here.</p>
       <p class="err" id="err" role="alert"></p>
       <button class="brick blue install" id="install" type="button" hidden>Install the app on this phone</button>
       <a class="swap" href="/parent-login">Parent? Sign in here</a>

@@ -19,16 +19,28 @@
     <div class="card">
       <h1>The Brickfield Cup</h1>
       <p class="lead">Parent dashboard</p>
-      <p style="margin:0;font-weight:700">Parent PIN</p>
-      <div class="pinbox" id="dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <div class="pad" id="pad"></div>
+      <form class="login-form" id="signin" hidden>
+        <label>Email<input name="email" type="email" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="brick green" type="submit">Sign in</button>
+      </form>
+      <form class="login-form" id="setup" hidden>
+        <p style="margin:0;font-weight:800">Set up your account</p>
+        <p class="note">Sign in once with today's parent PIN and choose your email and password. After this the shared PINs stop working: you sign in with your email and password, and your kid uses their own PIN on a device you set up.</p>
+        <label>Today's parent PIN<input name="parent_pin" type="password" inputmode="numeric" autocomplete="off" required></label>
+        <label>Your email<input name="email" type="email" autocomplete="username" required></label>
+        <label>New password (at least 10 characters)<input name="password" type="password" autocomplete="new-password" minlength="10" required></label>
+        <label>New password again<input name="password2" type="password" autocomplete="new-password" minlength="10" required></label>
+        <label>Your name (optional)<input name="display_name" maxlength="40" autocomplete="name"></label>
+        <button class="brick green" type="submit">Set up and sign in</button>
+      </form>
       <p class="err" id="err" role="alert"></p>
       <button class="brick blue install" id="install" type="button" hidden>Install the app on this phone</button>
       <a class="swap" href="/">Back to the player login</a>
     </div>
   </div>
 </div>
-<script type="module" src="/js/login.js"></script>
+<script type="module" src="/js/parent-login.js"></script>
 <script type="module" src="/js/pwa.js"></script>
 </body>
 </html>

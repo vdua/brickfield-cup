@@ -7,8 +7,10 @@ const paper = { worksheet: { title: 'E2E Mock', mode: 'screen', time_limit_min: 
 test.beforeEach(async ({ page, baseURL }) => {
 	await page.route((url) => url.origin !== new URL(baseURL).origin, (route) => route.abort());
 	await page.goto('/parent-login');
-	for (const d of '9999') await page.locator(`#pad button[data-k="${d}"]`).click();
-	await page.locator('#pad button[data-k="Go"]').click();
+	await page.getByLabel('Email', { exact: true }).fill('parent@example.com'); // demo login seeded by test/dev-server.mjs
+	await page.getByLabel('Password', { exact: true }).fill('brickfield-demo');
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await expect(page).toHaveURL(/\/parent$/);
 	await page.goto('/parent#worksheets');
 	await page.locator('#addws summary').click();
 });
