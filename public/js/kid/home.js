@@ -1,4 +1,4 @@
-import { api, esc, toast, hydrateAssets, sfx, sound, confetti, logEvent, fmtWhen } from '/js/common.js';
+import { api, esc, toast, hydrateAssets, sfx, sound, confetti, logEvent } from '/js/common.js';
 import { stadiumSVG, coachSVG, badgeSVG } from '/js/art.js';
 import { app, bar, ctx, KIND, TASK_COLORS, TIPS } from './state.js';
 import { groupMissions } from './mission-groups.js';
